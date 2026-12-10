@@ -67,6 +67,45 @@ N = 1793 labels (19.7% ties, kept as soft 0.5 targets), 10×10 delivery task.
 - **No actions:** the dataset gives only start/end states per segment, not actions, so G comes from
   the provided reward features (discounted at γ = 0.999, as in the paper).
 
+## LLM judge at 32B: still partial return, unless given regret
+
+Qwen2.5-32B-Instruct (FP8 weights, vLLM on one Unity GPU, temperature 0) on the 60
+discriminating pairs, where partial return and regret pick opposite winners. Each pair is asked
+in both display orders (120 calls per file). Labels: `data/llm_labels/qwen2.5-32b-fp8_disc60.jsonl`
+(prompt `rewards`) and `data/llm_labels/qwen2.5-32b-fp8_regret_given_disc60.jsonl` (prompt
+`regret_given`, which also states each segment's ΔV). Run with `run_72b_unity.sbatch`
+(`JUDGE=qwen32 QUANT=fp8 TP=1`); numbers from `fit_llm.py`.
+
+Shares are over **order-consistent** pairs (same answer in both orders), excluding pairs judged
+'equal' both ways; 95% Wilson intervals.
+
+| judge | prompt | consistent pairs | agree with partial return | agree with regret | agree with humans |
+|---|---|---|---|---|---|
+| Qwen2.5-7B | rewards | 34/60 | 29/32 = 0.91 [0.76, 0.97] | 0.09 | 0.38 |
+| Llama-3.1-8B | rewards | 41/60 | 38/38 = 1.00 [0.91, 1.00] | 0.00 | 0.45 |
+| **Qwen2.5-32B** | rewards | **59/60** | **56/57 = 0.98 [0.91, 1.00]** | **0.02** | **0.43** |
+| Qwen2.5-7B | regret_given | 48/60 | 0.00 | 48/48 = 1.00 [0.93, 1.00] | 0.70 |
+| Llama-3.1-8B | regret_given | 58/60 | 0.00 | 58/58 = 1.00 [0.94, 1.00] | 0.61 |
+| **Qwen2.5-32B** | regret_given | **55/60** | **0.00** | **55/55 = 1.00 [0.93, 1.00]** | **0.61** |
+| humans, same pairs | – | – | 20/51 = 0.39 | 31/51 = 0.61 | – |
+
+- **Scale does not move the judge toward regret.** With the plain prompt the 32B follows partial
+  return on 56 of 57 consistent pairs. What changes with size is consistency: 59/60 pairs get the
+  same answer in both orders, against 34/60 for the 7B.
+- **Given ΔV, every judge follows regret**, at 7B, 8B and 32B alike. This points to a capability
+  limit (the judges do not compute regret's lookahead themselves) rather than a preference for
+  partial return. Caveat: a judge that simply leans on whatever extra number the prompt supplies
+  would produce the same pattern.
+- **Model fits are not informative on these pairs.** On every discriminating pair, A has the higher
+  partial return and B the lower regret, so `fit_llm.py` cannot separate partial return from
+  anti-regret here (it prints a warning). Use the consistent-pair shares above.
+- **FP8:** the 32B ran with 8-bit weights; the 7B/8B runs were full precision. Unlikely to explain
+  a 56-to-1 split, but not a like-for-like comparison.
+- The 7B/8B `regret_given` label files are not in git (they came in `llm_labels.zip`).
+- **72B:** not yet run. The first two attempts (4×Quadro RTX 8000 bf16; 2×L40S FP8) hung for
+  4 h in vLLM multi-GPU startup without producing labels; the job script now requires bf16 GPUs,
+  disables vLLM's custom all-reduce and NCCL P2P for multi-GPU runs, and gives up after 45 min.
+
 ## Bug in the repo's V\* (`calc_value`): how to verify it
 
 **What the buggy code does.** `learn_successor_feature_iter` in
