@@ -28,6 +28,9 @@ Other model (writes data/llm_labels/llama3.1-8b_pilot.jsonl):
     venv/bin/python query_llm.py --model llama3.1:8b
 Neutral prompt variant (writes data/llm_labels/llama3.1-8b_neutral_pilot.jsonl):
     venv/bin/python query_llm.py --model llama3.1:8b --prompt_variant neutral
+H2 prompting screen (same 60 discriminating pairs as the H1 pilots; writes
+data/llm_labels/llama3.1-8b_cot_disc60.jsonl / _rubric_disc60.jsonl):
+    venv/bin/python query_llm.py --model llama3.1:8b --pairs discriminating --n_pairs 60 --prompt_variant cot
 """
 
 import argparse
@@ -48,6 +51,80 @@ QUESTION = """\
 Question: Which of the two segments is better?
 Explain your reasoning briefly, then finish with exactly one final line of the form
 "Answer: 1", "Answer: 2", or "Answer: equal"."""
+
+# H2 prompting variants. Both keep the ORIGINAL rules (reward table), map, legend and
+# step-by-step clip descriptions; only this final question block changes.
+#   cot:    reason step by step through each clip before answering.
+#   rubric: the original question + a words-only instruction to judge decision quality
+#           (each move vs. the best move available), not points collected. No V*, Q* or
+#           regret numbers are given. It keeps "explain briefly", so it is not also CoT.
+COT_QUESTION = """\
+Question: Which of the two segments is better?
+Think step by step. Go through each segment one step at a time and reason carefully about
+what happens at that step, then compare the two segments. Only after you have finished
+reasoning, finish with exactly one final line of the form
+"Answer: 1", "Answer: 2", or "Answer: equal"."""
+
+RUBRIC_QUESTION = """\
+How to judge: judge each segment by how good its DECISIONS were, not by the total points it
+collected. At each step, compare the move the vehicle made with the best move that was
+available from the cell it was in, given the player's goal. A segment whose moves were the
+best available choices is better than one that made worse choices, even if the good segment
+collected fewer points (for example because it started in a worse place, far from the
+destination). Do not judge a segment by its points total.
+
+Question: Which of the two segments is better?
+Explain your reasoning briefly, then finish with exactly one final line of the form
+"Answer: 1", "Answer: 2", or "Answer: equal"."""
+
+# Capability variants (H1 capability test): hand the judge optimal-value information so no
+# lookahead is needed. Values are V* from value_iteration (load_human_prefs()["V"], the
+# same table every fit uses; V* = 0 once the game has ended). The question itself is the
+# ORIGINAL one: the model is not told how to combine the values with the points.
+#   vstar:        V*(start) and V*(end) of each segment; the model must form the change itself.
+#   regret_given: dV = V*(end) - V*(start) of each segment, stated directly (never G + dV).
+VSTAR_INFO = """Extra information: for each segment you are also given the OPTIMAL VALUE of its start cell and
+of its end cell. The optimal value of a cell is the total future reward the player would
+expect to collect from that cell onward by playing as well as possible until the game ends
+(using the reward rules above). It is 0 once the game has ended."""
+
+REGRET_GIVEN_INFO = """Extra information: for each segment you are also given its CHANGE IN OPTIMAL VALUE. The optimal
+value of a cell is the total future reward the player would expect to collect from that cell
+onward by playing as well as possible until the game ends (using the reward rules above; it is
+0 once the game has ended). The change in optimal value is the optimal value of the segment's
+end cell minus the optimal value of its start cell."""
+
+
+def value_notes(variant, shown_feats, V):
+    """Per-segment value lines (display order) for the capability variants, else None."""
+    if variant not in ("vstar", "regret_given"):
+        return None
+    notes = []
+    for f in shown_feats:
+        s, e = (int(f[6]), int(f[7])), (int(f[8]), int(f[9]))
+        vs, ve = float(V[s]), float(V[e])
+        if variant == "vstar":
+            notes.append(f"Optimal value of the start cell {s} (optimal expected remaining reward "
+                         f"from there): {vs:.2f}. Optimal value of the end cell {e} (optimal "
+                         f"expected remaining reward from there): {ve:.2f}.")
+        else:
+            # Neutral label on purpose: a gloss like "how much closer to the best outcome"
+            # reads backwards for segments that end the game (V*(end) = 0, so dV ~ -50 for
+            # reaching the destination).
+            notes.append(f"Change in optimal value over this segment (optimal value of the end "
+                         f"cell minus optimal value of the start cell): {ve - vs:+.2f}.")
+    return notes
+
+
+# prompt_variant -> (rules variant passed to serialize_pair, question block)
+PROMPTS = {
+    "rewards": ("rewards", QUESTION),
+    "neutral": ("neutral", QUESTION),
+    "cot": ("rewards", COT_QUESTION),
+    "rubric": ("rewards", RUBRIC_QUESTION),
+    "vstar": ("rewards", VSTAR_INFO + "\n\n" + QUESTION),
+    "regret_given": ("rewards", REGRET_GIVEN_INFO + "\n\n" + QUESTION),
+}
 
 ANSWER_RE = re.compile(r"answer\s*[:=]?\s*\**\s*(1|2|equal)\b", re.IGNORECASE)
 
@@ -238,12 +315,17 @@ def main():
     ap.add_argument("--seed", type=int, default=0)
     ap.add_argument("--temperature", type=float, default=0.0)
     ap.add_argument("--max_tokens", type=int, default=2000, help="cap on each reply's length")
-    ap.add_argument("--pairs", choices=["all", "discriminating"], default="all",
-                    help="pool to sample from: all pairs, or only pairs where partial return "
-                         "and regret predict opposite winners")
-    ap.add_argument("--prompt_variant", choices=["rewards", "neutral"], default="rewards",
+    ap.add_argument("--pairs", choices=["all", "discriminating", "separating"], default="all",
+                    help="pool to sample from: all pairs; 'discriminating' = partial return and "
+                         "regret predict opposite winners; 'separating' = regret (G + dV) and "
+                         "outcome-only (dV alone) predict opposite winners")
+    ap.add_argument("--prompt_variant", choices=list(PROMPTS), default="rewards",
                     help="rewards: rules with reward numbers (as taught to humans); "
-                         "neutral: qualitative rules, no numbers, no 'maximize reward'")
+                         "neutral: qualitative rules, no numbers, no 'maximize reward'; "
+                         "cot: rewards + step-by-step reasoning; "
+                         "rubric: rewards + words-only decision-quality rubric (H2); "
+                         "vstar: rewards + V*(start), V*(end) per segment; "
+                         "regret_given: rewards + dV per segment (capability test)")
     ap.add_argument("--out", default=None,
                     help="default: data/llm_labels/<model>_pilot.jsonl (or _full when --n_pairs 0)")
     args = ap.parse_args()
@@ -251,6 +333,8 @@ def main():
         tag = "full" if args.n_pairs == 0 else "pilot"
         if args.pairs == "discriminating":
             tag = f"disc{args.n_pairs or 'all'}"
+        elif args.pairs == "separating":
+            tag = f"sep{args.n_pairs}" if args.n_pairs else "sep_full"
         variant = "" if args.prompt_variant == "rewards" else f"_{args.prompt_variant}"
         args.out = f"data/llm_labels/{args.model.replace(':', '-').replace('/', '_')}{variant}_{tag}.jsonl"
 
@@ -264,7 +348,8 @@ def main():
         s = np.round(stat, 6)
         return np.where(s > 0, 1.0, np.where(s < 0, 0.0, 0.5))
     model_preds = {"partial_return": pred(d["G"][:, 0] - d["G"][:, 1]),
-                   "regret": pred((d["G"] + d["dV"])[:, 0] - (d["G"] + d["dV"])[:, 1])}
+                   "regret": pred((d["G"] + d["dV"])[:, 0] - (d["G"] + d["dV"])[:, 1]),
+                   "outcome_only": pred(d["dV"][:, 0] - d["dV"][:, 1])}
 
     # Which pairs to query. "discriminating" = pairs where partial return and regret
     # predict OPPOSITE winners (neither predicts a tie): the only pairs whose
@@ -272,6 +357,12 @@ def main():
     if args.pairs == "discriminating":
         pool = np.where((model_preds["partial_return"] != 0.5) & (model_preds["regret"] != 0.5)
                         & (model_preds["partial_return"] != model_preds["regret"]))[0]
+    elif args.pairs == "separating":
+        # Regret and outcome-only both decisive and opposite. On these pairs partial
+        # return always sides with regret (checked: 253/253), so "pick the larger dV
+        # alone" goes against BOTH regret and partial return.
+        pool = np.where((model_preds["regret"] != 0.5) & (model_preds["outcome_only"] != 0.5)
+                        & (model_preds["regret"] != model_preds["outcome_only"]))[0]
     else:
         pool = np.arange(len(feats))
     if args.n_pairs and args.n_pairs < len(pool):
@@ -290,8 +381,10 @@ def main():
                 if (int(i), order) in done:
                     continue
                 shown = feats[i] if order == "AB" else feats[i][::-1]
-                text, n_routes = serialize_pair(env, shown, variant=args.prompt_variant)
-                prompt = text + "\n\n" + QUESTION
+                rules_variant, question = PROMPTS[args.prompt_variant]
+                text, n_routes = serialize_pair(env, shown, variant=rules_variant,
+                                                segment_notes=value_notes(args.prompt_variant, shown, d["V"]))
+                prompt = text + "\n\n" + question
                 t0 = time.time()
                 ans = ask_judge(args, prompt)
                 y_A = to_A_frame(ans["choice"], order)

@@ -150,21 +150,28 @@ def describe_segment(env, start, actions):
     return "\n".join(lines)
 
 
-def serialize_pair(env, pair_feats, names=("Segment 1", "Segment 2"), variant="rewards"):
+def serialize_pair(env, pair_feats, names=("Segment 1", "Segment 2"), variant="rewards",
+                   segment_notes=None):
     """Full text for one pair: rules, map, and both segments (in the given order).
 
     pair_feats: (2, 10) array for the two segments, already in display order.
     variant: "rewards" (rules with reward numbers, as taught to humans) or
              "neutral" (qualitative description only; see NEUTRAL_RULES).
+    segment_notes: optional list of 2 strings (display order), each appended right after
+             that segment's step-by-step description (used by the capability variants
+             in query_llm.py to add optimal-value information).
     Returns (text, n_routes) where n_routes gives the candidate count per segment.
     """
     parts = [RULES[variant], "", "Map:", render_map(env), MAP_LEGEND, ""]
     n_routes = []
-    for name, f in zip(names, pair_feats):
+    for k, (name, f) in enumerate(zip(names, pair_feats)):
         actions, n = reconstruct_path(env, f)
         n_routes.append(n)
         start = [int(f[6]), int(f[7])]
-        parts += [f"{name}:", describe_segment(env, start, actions), ""]
+        parts += [f"{name}:", describe_segment(env, start, actions)]
+        if segment_notes is not None:
+            parts.append(segment_notes[k])
+        parts.append("")
     return "\n".join(parts).rstrip(), n_routes
 
 
