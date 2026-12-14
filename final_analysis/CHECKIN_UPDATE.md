@@ -16,11 +16,13 @@ Model fits on all 1,793 pairs (reproduced): partial return is preferred for both
 
 Note: on discriminating pairs, "regret" and "change in V* only" always choose the same clip (651 of 651), so these pairs cannot separate the two.
 
-## H2: prompting can steer judges toward regret. Instructions: little. Supplying V*: partly.
+## H2: prompting can steer judges toward regret. Little evidence so far.
 
 Regret share on 60 discriminating pairs: chain-of-thought 0.00 (Llama) and 0.02 (Qwen); regret rubric 0.38 and 0.20; V* shown 0.59 and 0.73.
 
-On 253 control pairs, where V* change alone gives the wrong answer, the share following G + change in V* is: humans 0.71, Llama with V* 0.69, Qwen-7B with V* 0.57.
+On 253 control pairs, where V* change alone gives the wrong answer, the share siding with G + change in V* is: humans 0.71, Llama with V* 0.69, Qwen-7B with V* 0.57.
+
+**Do not read this as judges combining points with V*.** On all these pairs partial return picks the same clip as regret, so a judge that sometimes counts points and sometimes compares V* would give the same pattern.
 
 The condition named `regret_given` in the files supplies ΔV only (by design, never G + ΔV). Report it as "ΔV given": judges follow ΔV on both pair sets, so it shows they use a supplied value, not that they follow regret.
 
