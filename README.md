@@ -47,12 +47,14 @@ compute the lookahead itself.
 | Qwen-2.5-7B          | 0.09 (3/32)      | 1.00 (48/48)          |
 | Llama-3.1-8B         | 0.00 (0/38)      | 1.00 (58/58)          |
 | Qwen-2.5-32B (FP8)   | 0.02 (1/57)      | 1.00 (55/55)          |
+| Gemma-3-27B (FP8)    | 0.02 (1/56)      | 1.00 (60/60)          |
 | Humans               | 0.61 (31/51)     | -                     |
 
-A 4x larger judge still follows partial return (and is far more order-consistent:
-59/60 pairs vs 34/60 for the 7B), but every judge switches to regret once given dV.
+The ~30B judges from two families (Qwen, Gemma) still follow partial return (and is far more order-consistent:
+59/60 and 56/60 pairs vs 34/60 for the 7B), but every judge switches to regret once given dV.
 This points to a capability limit rather than a preference for partial return.
-Qwen-2.5-72B is pending on Unity.
+Qwen-2.5-72B was attempted on Unity but dropped after repeated multi-GPU startup
+failures; the ~30B judges are the largest tested.
 
 ## This repo contains only our work
 
@@ -107,7 +109,7 @@ Larger judges on Unity (weights from the shared `/datasets/ai` mirror; usage in 
 script header):
 
     JUDGE=qwen32 QUANT=fp8 TP=1 NAME=qwen2.5-32b-fp8 sbatch --gpus=1 --cpus-per-task=8 --mem=64G run_72b_unity.sbatch
-    sbatch run_72b_unity.sbatch                                   # Qwen2.5-72B, 4 GPUs
+    JUDGE=gemma27 QUANT=fp8 TP=1 NAME=gemma-3-27b-fp8 VARIANT="rewards regret_given" sbatch --gpus=1 --cpus-per-task=8 --mem=64G run_72b_unity.sbatch
 
 ## Status
 
@@ -118,9 +120,9 @@ script header):
 
 Biggest open item: the **capability-vs-preference confound**. The 8B models may
 follow partial return because they cannot compute regret's lookahead. Partly
-answered: Qwen-2.5-32B still follows partial return, and all judges follow regret
-when given dV (see "Scale and capability check"). Qwen-2.5-72B on the same 60
-pairs is the remaining test.
+answered: Qwen-2.5-32B and Gemma-3-27B still follow partial return, and all judges follow regret
+when given dV (see "Scale and capability check"). A judge above ~30B (the 72B
+runs were dropped) is the remaining test.
 
 ## Note on the V* bug
 
