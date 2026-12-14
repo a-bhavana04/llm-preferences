@@ -1,0 +1,27 @@
+share of order-consistent answers that follow the DECISION winner (regret)
+more_llama8_main_direct.jsonl      n=150 consistent=19 share-of-'1'=0.06
+    text answers:   all 0/19=0.00 [0.00,0.17] | goal 0/4=0.00 [0.00,0.49] | no-goal 0/15=0.00 [-0.00,0.20]
+    debiased score: all 0/150=0.00 [0.00,0.02] | goal 0/47=0.00 [0.00,0.08] | no-goal 0/103=0.00 [0.00,0.04]
+more_llama8_main_losses.jsonl      n=150 consistent=13 share-of-'1'=0.04
+    text answers:   all 0/13=0.00 [0.00,0.23] | goal 0/11=0.00 [0.00,0.26] | no-goal 0/2=0.00 [0.00,0.66]
+    debiased score: all 11/150=0.07 [0.04,0.13] | goal 4/47=0.09 [0.03,0.20] | no-goal 7/103=0.07 [0.03,0.13]
+more_qwen7_fresh_direct.jsonl      n=150 consistent=36 share-of-'1'=0.17
+    text answers:   all 14/36=0.39 [0.25,0.55] | goal 0/0=0.00 [0.00,0.00] | no-goal 14/36=0.39 [0.25,0.55]
+    debiased score: all 80/150=0.53 [0.45,0.61] | goal 0/0=0.00 [0.00,0.00] | no-goal 80/150=0.53 [0.45,0.61]
+more_qwen7_fresh_losses.jsonl      n=150 consistent=16 share-of-'1'=0.07
+    text answers:   all 14/16=0.88 [0.64,0.97] | goal 0/0=0.00 [0.00,0.00] | no-goal 14/16=0.88 [0.64,0.97]
+    debiased score: all 103/150=0.69 [0.61,0.76] | goal 0/0=0.00 [0.00,0.00] | no-goal 103/150=0.69 [0.61,0.76]
+more_qwen7_main_direct.jsonl       n=150 consistent=89 share-of-'1'=0.31
+    text answers:   all 19/89=0.21 [0.14,0.31] | goal 0/46=0.00 [-0.00,0.08] | no-goal 19/43=0.44 [0.30,0.59]
+    debiased score: all 54/150=0.36 [0.29,0.44] | goal 0/47=0.00 [0.00,0.08] | no-goal 54/103=0.52 [0.43,0.62]
+more_qwen7_main_losses.jsonl       n=150 consistent=20 share-of-'1'=0.07
+    text answers:   all 7/20=0.35 [0.18,0.57] | goal 0/12=0.00 [0.00,0.24] | no-goal 7/8=0.88 [0.53,0.98]
+    debiased score: all 65/150=0.43 [0.36,0.51] | goal 0/47=0.00 [0.00,0.08] | no-goal 65/103=0.63 [0.53,0.72]
+sg_llama8_direct.jsonl [llama3.1:8b/direct] n=150 consistent=19 flip=0.87 share-of-'1'=0.06
+  follows realized outcome (partial return): 19/19=1.00 [0.83,1.00]  follows decision quality (regret): 0/19
+sg_llama8_vstar.jsonl [llama3.1:8b/vstar] n=150 consistent=18 flip=0.88 share-of-'1'=0.06
+  follows realized outcome (partial return): 18/18=1.00 [0.82,1.00]  follows decision quality (regret): 0/18
+sg_qwen7_direct.jsonl [qwen2.5:7b/direct] n=150 consistent=89 flip=0.41 share-of-'1'=0.31
+  follows realized outcome (partial return): 70/89=0.79 [0.69,0.86]  follows decision quality (regret): 19/89
+sg_qwen7_vstar.jsonl [qwen2.5:7b/vstar] n=150 consistent=61 flip=0.59 share-of-'1'=0.20
+  follows realized outcome (partial return): 53/61=0.87 [0.76,0.93]  follows decision quality (regret): 8/61
