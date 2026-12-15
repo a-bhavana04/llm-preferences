@@ -24,7 +24,7 @@ orders), with 95% Wilson intervals. Every judge was run at temperature 0, in bot
 | H1: judges follow partial return, humans follow regret | **supported** | 651 pairs: regret share 0.02 (Llama-8B) / 0.19 (Qwen-7B) vs humans 0.60; unchanged at 14B–32B |
 | H2: prompting can move judges to regret | **partly** | few-shot examples move gpt-4.1-mini to 0.61 regret, the human rate; instructions and CoT do not (≤ 0.38); given ΔV, judges use ΔV *alone* (Llama 223/224 on separating pairs); given V\*, they partly combine (0.57–0.69 vs humans 0.71) |
 | H3: judge labels give worse rewards and policies | **supported** | learned coin:step 5.95 (Llama) / 59.9 (Qwen) vs truth 1.0; both policies coin-loop forever; human labels give near-optimal policies |
-| H4: the gridworld result transfers to MountainCar | **not supported** | equal-length clips: plain prompt at chance; unequal-length: Qwen does not follow partial return |
+| H4: the result transfers to a second domain | **partly** | two domains. MountainCar does not discriminate (partial return ≈ regret), so inconclusive; stochastic gridworld (built to discriminate) shows Qwen follows realised outcome over decision quality (0.79 plain, 0.87 with V* shown), driven by goal-reaching clips; Llama position-biased |
 
 ## Human baseline (reproduction of Knox et al. 2022)
 
@@ -194,7 +194,9 @@ orders), with 95% Wilson intervals. Every judge was run at temperature 0, in bot
   Anjali's 69-policy and original full-VI scripts with their output and report tables). Git history
   keeps them.
 
-## H4: does it transfer to MountainCar? No.
+## H4: does it transfer to other domains? MountainCar and a stochastic gridworld
+
+### MountainCar (non-discriminating, inconclusive)
 
 **Setup** (`h4_mountaincar/H4_SUMMARY.md`): discretised MountainCar, exact V\*, and no human labels,
 so judges are scored against ground-truth regret.
@@ -214,8 +216,43 @@ regret winner):
 - Llama was too inconsistent to use (3–14 of 60 consistent pairs).
 - Length and regret are linked by construction here.
 
-**Reading:** the gridworld partial-return behaviour seems to depend on visible per-step rewards
-to add up. Which preference model a judge follows depends on what it can compute.
+### Stochastic gridworld (discriminating)
+
+**Setup** (`h4_stochastic_grid/RESULTS.md`, `h4_stochastic_grid/sg_analysis_output.txt`):
+- 6x6 grid with a goal (+10), pits (-10), step cost 1 and slippery cells; clips of up to 5 steps.
+- **Outcome winner (partial return):** the clip with the larger realised return.
+- **Decision winner (regret):** the clip with the larger sum of Q\*(s,a) - V\*(s), which does not
+  depend on luck.
+- All 150 test pairs have the two winners disagreeing. Each pair is shown in both orders at
+  temperature 0, with a single-digit answer.
+
+**Results** (order-consistent pairs; 95% Wilson):
+
+| judge | prompt | consistent | follows outcome (partial return) | a clip reaches the goal | no goal involved |
+|---|---|---|---|---|---|
+| Qwen2.5-7B | plain | 89/150 | **70/89 = 0.79 [0.69, 0.86]** | 46/46 | 24/43 |
+| Qwen2.5-7B | V\* shown | 61/150 | **53/61 = 0.87 [0.76, 0.93]** | 28/28 | 25/33 |
+| Llama-3.1-8B | plain | 19/150 | 19/19 (not usable) | 4/4 | 15/15 |
+| Llama-3.1-8B | V\* shown | 18/150 | 18/18 (not usable) | 15/15 | 3/3 |
+
+- **Qwen follows the better outcome over the better decisions,** the H1 pattern.
+- **On the plain prompt this comes from clips that reach the goal** (46/46). Without them Qwen is
+  near chance (24/43).
+- **With V\* shown it also follows the outcome when no goal is involved** (25/33). This is a small
+  split, chosen after seeing the results.
+- **Llama is unusable here:** it answers "2" about 94% of the time in both conditions, so its few
+  consistent pairs are not a fair sample.
+- **Limits:**
+  - The V\* condition is not a capability control here. With slips, judging a decision needs Q\* of
+    the chosen action, and V\* at the realised cells still reflects luck.
+  - Every test pair involves at least one clip that ends the episode.
+  - Small local models, one prompt wording, one draw of pairs, and single-digit answers (the
+    delivery runs allowed written reasoning), so don't compare the numbers directly with H1.
+
+**Reading:** MountainCar's equal-length design cannot test partial return, and its unequal-length test
+is confounded with clip length. Where outcome and decision quality are pulled apart directly (the
+stochastic gridworld), Qwen again follows the outcome, mostly through goal-reaching clips. Which
+preference model a judge follows depends on what it can see and compute.
 
 ## Known issues and naming
 
@@ -246,6 +283,7 @@ to add up. Which preference model a judge follows depends on what it can compute
     python h1_preference_model/separation.py DATA_DIR          # H2 separating-pair capability test
     python h3_reward_learning/h3_full_vi.py DATA_DIR --out FILE    # H3 (reproduces h3_canonical.txt)
     cd h4_mountaincar && python h4_table.py                    # H4 (scripts read files from their own folder)
+    cd h4_stochastic_grid && python sg_run.py analyze sg_*.jsonl   # H4 stochastic gridworld (offline)
 
 - `DATA_DIR` holds `b/human_prefs/` and `a/llm_labels/` (the layout `common.py` expects).
 - Judges on Unity: `run_judge_unity.sbatch`.

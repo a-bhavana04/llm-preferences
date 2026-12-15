@@ -24,7 +24,7 @@ We compare two short trajectory clips $A$, $B$ with a Bradley–Terry model:
 - **H1**: LLM judges follow partial return while humans follow regret, on identical clips.
 - **H2**: prompting (CoT / rubric / few-shot) can steer judges toward regret.
 - **H3**: a reward learned from judge labels is misspecified and yields reward-hacking policies.
-- **H4**: the effect transfers to a second domain (discretized MountainCar).
+- **H4**: the effect transfers to a second domain (tested in discretized MountainCar and a stochastic gridworld).
 
 ## Setup per hypothesis
 
@@ -41,8 +41,8 @@ each pair asked in both display orders at temperature 0. Pair sets:
 - **H3**: learn a 6-feature reward from each label source (partial-return and regret assumptions),
   solve for the optimal policy exactly (policy iteration), score it under the true reward; perfect-labeler
   controls isolate the cause.
-- **H4**: repeat the measurement in discretized MountainCar (exact `V*`, no human labels; judges
-  scored against ground-truth regret).
+- **H4**: repeat the measurement in two more domains, discretized MountainCar and a 6x6 stochastic
+  gridworld with slippery cells (exact `V*`, no human labels; judges scored against ground-truth regret).
 
 ## Results
 
@@ -89,16 +89,19 @@ forever instead of delivering. Perfect/human labels give delivering policies. Ne
 data nor a coin-weight cap reliably repairs both judges: the cap fixes Llama but exposes a second
 distortion in Qwen (it values time too little), so mitigation is model-specific.
 
-**H4: MountainCar transfer, not supported**
+**H4: partly transfers to a second domain (two tried)**
 
-| Clips | Plain prompt | V* shown |
+*MountainCar:* partial return and regret almost never disagree on equal-length clips (return and value are near-collinear), so it cannot discriminate the two rules. Equal-length clips sit at chance (Llama 0.54, Qwen 0.49). Inconclusive, which is what motivated a purpose-built domain.
+
+*Stochastic 6x6 gridworld* (goal +10, pits -10, slippery cells, so luck/realised return and decision quality/regret genuinely diverge; all 150 pairs disagree):
+
+| Judge | Prompt | Follows realised outcome (partial return) |
 |---|---|---|
-| Equal-length (tests regret only) | ~chance (Llama 0.54, Qwen 0.49) | above chance (0.74 / 0.65) |
-| Unequal-length | Qwen follows regret winner (0.70), not partial return | follows V* alone (0.96) |
+| Qwen2.5-7B | plain | 0.79 |
+| Qwen2.5-7B | V* shown | 0.87 |
+| Llama-3.1-8B | either | unusable (answers "2" ~94%, position bias) |
 
-The gridworld partial-return behavior does not reproduce in MountainCar; it appears to depend on
-visible per-step rewards the judge can sum. Which preference model a judge follows depends on what
-it can compute.
+Qwen still favors the lucky outcome over the better decision, so H1 partly transfers. The effect concentrates on clips that reach the goal (near chance without them), and Llama is too position-biased to score. Takeaway: transfer shows up only in a domain where the two rules actually diverge.
 
 Full tables are in [`RESULTS_NOTES.md`](RESULTS_NOTES.md).
 
@@ -122,6 +125,7 @@ Full tables are in [`RESULTS_NOTES.md`](RESULTS_NOTES.md).
       common.py               #   shared data loader
       h3_canonical.txt        #   the run of record
     h4_mountaincar/           # H4: MountainCar transfer (run its scripts from inside the folder)
+    h4_stochastic_grid/       # H4: stochastic gridworld, outcome vs decision quality (run from inside the folder)
     query_llm.py              # query an LLM judge (Ollama / OpenAI-compatible), both orders, resume
     run_judge_unity.sbatch    # SLURM: serve a ~30B judge with vLLM on Unity, run query_llm.py
     RESULTS_NOTES.md          # full results, tables, caveats
@@ -158,6 +162,8 @@ Run from the repo root (DATA_DIR holds `b/human_prefs/` and `a/llm_labels/`):
     python h1_preference_model/plot_scale_trend.py           # scale figure
     python h3_reward_learning/h3_full_vi.py DATA_DIR --out FILE   # H3 (reproduces h3_canonical.txt)
     cd h4_mountaincar && python h4_table.py                  # H4 (run from inside the folder)
+    cd h4_stochastic_grid && python sg_run.py analyze sg_*.jsonl      # H4 stochastic gridworld
+    cd h4_stochastic_grid && python sg_permove.py analyze more_*.jsonl  # per-move follow-up
 
 Larger judges on Unity (setup in the script header):
 
