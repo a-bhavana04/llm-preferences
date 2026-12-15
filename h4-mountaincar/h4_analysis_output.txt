@@ -1,0 +1,100 @@
+
+ext_llama3_1_8b_cot_vstar.jsonl  [llama3.1:8b / cot_vstar]  n=60 consistent=29 flip=0.52 share-of-'A'-answers=0.76
+  regret-winner agreement 21/29=0.72 [0.54,0.85]
+  agrees with end_pos_winner: 0.45
+  agrees with end_speed_winner: 0.76
+  agrees with end_energy_winner: 0.69
+  |dR| in [2,4): 9/12
+  |dR| in [4,8): 7/10
+  |dR| in [8,1000000000.0): 5/7
+  fitted weight b on dV (tau absorbed): +0.056  95% boot [-0.010,+0.121]  (b>0 => regret-like)
+
+ext_llama3_1_8b_direct.jsonl  [llama3.1:8b / direct]  n=150 consistent=21 flip=0.86 share-of-'A'-answers=0.93
+  regret-winner agreement 16/21=0.76 [0.55,0.89]
+  agrees with end_pos_winner: 0.38
+  agrees with end_speed_winner: 0.81
+  agrees with end_energy_winner: 0.81
+  |dR| in [2,4): 9/9
+  |dR| in [4,8): 6/8
+  |dR| in [8,1000000000.0): 1/4
+  fitted weight b on dV (tau absorbed): -0.009  95% boot [-0.028,+0.005]  (b>0 => regret-like)
+
+ext_llama3_1_8b_vstar.jsonl  [llama3.1:8b / vstar]  n=150 consistent=19 flip=0.87 share-of-'A'-answers=0.94
+  regret-winner agreement 17/19=0.89 [0.69,0.97]
+  agrees with end_pos_winner: 0.58
+  agrees with end_speed_winner: 0.84
+  agrees with end_energy_winner: 0.84
+  |dR| in [2,4): 5/6
+  |dR| in [4,8): 9/10
+  |dR| in [8,1000000000.0): 3/3
+  fitted weight b on dV (tau absorbed): +0.014  95% boot [+0.004,+0.029]  (b>0 => regret-like)
+
+ext_qwen2_5_7b_cot.jsonl  [qwen2.5:7b / cot]  n=60 consistent=49 flip=0.18 share-of-'A'-answers=0.42
+  regret-winner agreement 25/49=0.51 [0.37,0.64]
+  agrees with end_pos_winner: 0.65
+  agrees with end_speed_winner: 0.55
+  agrees with end_energy_winner: 0.49
+  |dR| in [2,4): 9/15
+  |dR| in [4,8): 9/17
+  |dR| in [8,1000000000.0): 7/17
+  fitted weight b on dV (tau absorbed): -0.008  95% boot [-0.111,+0.083]  (b>0 => regret-like)
+
+ext_qwen2_5_7b_cot_vstar.jsonl  [qwen2.5:7b / cot_vstar]  n=60 consistent=37 flip=0.38 share-of-'A'-answers=0.33
+  regret-winner agreement 27/37=0.73 [0.57,0.85]
+  agrees with end_pos_winner: 0.68
+  agrees with end_speed_winner: 0.62
+  agrees with end_energy_winner: 0.62
+  |dR| in [2,4): 8/13
+  |dR| in [4,8): 10/13
+  |dR| in [8,1000000000.0): 9/11
+  fitted weight b on dV (tau absorbed): +0.087  95% boot [+0.018,+0.193]  (b>0 => regret-like)
+
+ext_qwen2_5_7b_direct.jsonl  [qwen2.5:7b / direct]  n=150 consistent=115 flip=0.23 share-of-'A'-answers=0.52
+  regret-winner agreement 60/115=0.52 [0.43,0.61]
+  agrees with end_pos_winner: 0.67
+  agrees with end_speed_winner: 0.59
+  agrees with end_energy_winner: 0.57
+  |dR| in [2,4): 24/41
+  |dR| in [4,8): 22/39
+  |dR| in [8,1000000000.0): 14/35
+  fitted weight b on dV (tau absorbed): -0.030  95% boot [-0.092,+0.027]  (b>0 => regret-like)
+
+ext_qwen2_5_7b_vstar.jsonl  [qwen2.5:7b / vstar]  n=150 consistent=85 flip=0.43 share-of-'A'-answers=0.29
+  regret-winner agreement 59/85=0.69 [0.59,0.78]
+  agrees with end_pos_winner: 0.71
+  agrees with end_speed_winner: 0.71
+  agrees with end_energy_winner: 0.71
+  |dR| in [2,4): 17/25
+  |dR| in [4,8): 23/29
+  |dR| in [8,1000000000.0): 19/31
+  fitted weight b on dV (tau absorbed): +0.034  95% boot [-0.014,+0.088]  (b>0 => regret-like)
+
+disc_llama3_1_8b_direct.jsonl  [llama3.1:8b / direct]
+  disc n=60 consistent=3  picks regret winner 3/3=1.00 [0.44,1.00]  picks shorter clip 0.00
+  sep  n=60 consistent=3  picks regret winner 0/3=0.00 [0.00,0.56]  picks shorter clip 0.00
+
+disc_llama3_1_8b_vstar.jsonl  [llama3.1:8b / vstar]
+  disc n=60 consistent=14  picks regret winner 14/14=1.00 [0.78,1.00]  picks shorter clip 0.00
+  sep  n=60 consistent=7  picks regret winner 3/7=0.43 [0.16,0.75]  picks shorter clip 0.43
+
+disc_qwen2_5_7b_direct.jsonl  [qwen2.5:7b / direct]
+  disc n=60 consistent=47  picks regret winner 33/47=0.70 [0.56,0.81]  picks shorter clip 0.30
+  sep  n=60 consistent=42  picks regret winner 14/42=0.33 [0.21,0.48]  picks shorter clip 0.33
+
+disc_qwen2_5_7b_vstar.jsonl  [qwen2.5:7b / vstar]
+  disc n=60 consistent=47  picks regret winner 45/47=0.96 [0.86,0.99]  picks shorter clip 0.04
+  sep  n=60 consistent=21  picks regret winner 5/21=0.24 [0.11,0.45]  picks shorter clip 0.24
+
+4 raw chain-of-thought replies (qwen2.5:7b, raw_ab):
+--- regret winner B parsed B
+Clip A keeps the car stationary at the bottom of the valley, which is not helpful for reaching the flag. In contrast, Clip B moves the car to the right, closer to the flag. Therefore, Clip B puts the car in a better position to reach the flag.
+
+Answer: B
+--- regret winner B parsed A
+Clip A starts closer to the valley bottom and maintains a slight positive velocity, which could help build momentum. In contrast, Clip B starts further left and does not effectively build momentum. Therefore, Clip A is better positioned to reach the flag.
+
+Answer: A
+--- regret winner A parsed A
+Clip A starts further left and gains momentum more steadily, eventually moving right towards the valley bottom. Clip B starts closer to the valley bottom but moves further left. Clip A is better positioned to build momentum and reach the flag. Answer: A
+--- regret winner B parsed B
+Clip B shows the car starting from a higher position and maintaining a positive velocity without unnecessary pushes, which puts it closer to the valley bottom and potentially better positioned to build momentum. Clip A starts from a lower position and spends more time pushing, which might not be as effective given the car's weak engine. Answer: B

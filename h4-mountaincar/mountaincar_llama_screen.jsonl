@@ -1,0 +1,60 @@
+{"a": 10360, "b": 20709, "dR": 6.0, "regret_winner": "A", "raw_ab": "A", "raw_ba": "A", "ab": "A", "ba": "A", "end_pos_winner": "B", "end_speed_winner": "B", "end_energy_winner": "B"}
+{"a": 26044, "b": 11320, "dR": -46.0, "regret_winner": "B", "raw_ab": "B", "raw_ba": "A", "ab": "B", "ba": "A", "end_pos_winner": "B", "end_speed_winner": "B", "end_energy_winner": "B"}
+{"a": 20407, "b": 18720, "dR": 49.0, "regret_winner": "A", "raw_ab": "A", "raw_ba": "A", "ab": "A", "ba": "A", "end_pos_winner": "A", "end_speed_winner": "B", "end_energy_winner": "B"}
+{"a": 23197, "b": 19141, "dR": 4.0, "regret_winner": "A", "raw_ab": "A", "raw_ba": "A", "ab": "A", "ba": "A", "end_pos_winner": "A", "end_speed_winner": "A", "end_energy_winner": "A"}
+{"a": 21985, "b": 23735, "dR": 8.0, "regret_winner": "A", "raw_ab": "A", "raw_ba": "A", "ab": "A", "ba": "A", "end_pos_winner": "A", "end_speed_winner": "A", "end_energy_winner": "A"}
+{"a": 863, "b": 3905, "dR": 4.0, "regret_winner": "A", "raw_ab": "A", "raw_ba": "A", "ab": "A", "ba": "A", "end_pos_winner": "B", "end_speed_winner": "A", "end_energy_winner": "A"}
+{"a": 28320, "b": 3213, "dR": -42.0, "regret_winner": "B", "raw_ab": "A", "raw_ba": "A", "ab": "A", "ba": "A", "end_pos_winner": "B", "end_speed_winner": "A", "end_energy_winner": "A"}
+{"a": 20992, "b": 27971, "dR": -6.0, "regret_winner": "B", "raw_ab": "A", "raw_ba": "A", "ab": "A", "ba": "A", "end_pos_winner": "A", "end_speed_winner": "A", "end_energy_winner": "A"}
+{"a": 8505, "b": 18983, "dR": -5.0, "regret_winner": "B", "raw_ab": "A", "raw_ba": "A", "ab": "A", "ba": "A", "end_pos_winner": "A", "end_speed_winner": "A", "end_energy_winner": "B"}
+{"a": 26836, "b": 4917, "dR": -37.0, "regret_winner": "B", "raw_ab": "A\n\nClip A shows the car building", "raw_ba": "A\n\nClip A shows the car building", "ab": "A", "ba": "A", "end_pos_winner": "B", "end_speed_winner": "B", "end_energy_winner": "B"}
+{"a": 19335, "b": 28064, "dR": -5.0, "regret_winner": "B", "raw_ab": "B", "raw_ba": "A", "ab": "B", "ba": "A", "end_pos_winner": "A", "end_speed_winner": "B", "end_energy_winner": "B"}
+{"a": 19559, "b": 9564, "dR": 45.0, "regret_winner": "A", "raw_ab": "B", "raw_ba": "A", "ab": "B", "ba": "A", "end_pos_winner": "A", "end_speed_winner": "B", "end_energy_winner": "B"}
+{"a": 29183, "b": 16685, "dR": 27.0, "regret_winner": "A", "raw_ab": "A", "raw_ba": "A", "ab": "A", "ba": "A", "end_pos_winner": "B", "end_speed_winner": "A", "end_energy_winner": "A"}
+{"a": 15961, "b": 23643, "dR": -4.0, "regret_winner": "B", "raw_ab": "A", "raw_ba": "A", "ab": "A", "ba": "A", "end_pos_winner": "A", "end_speed_winner": "A", "end_energy_winner": "A"}
+{"a": 13694, "b": 497, "dR": -5.0, "regret_winner": "B", "raw_ab": "B", "raw_ba": "A", "ab": "B", "ba": "A", "end_pos_winner": "A", "end_speed_winner": "B", "end_energy_winner": "B"}
+{"a": 8293, "b": 31555, "dR": 6.0, "regret_winner": "A", "raw_ab": "A", "raw_ba": "A", "ab": "A", "ba": "A", "end_pos_winner": "A", "end_speed_winner": "B", "end_energy_winner": "B"}
+{"a": 4392, "b": 135, "dR": -4.0, "regret_winner": "B", "raw_ab": "B", "raw_ba": "A", "ab": "B", "ba": "A", "end_pos_winner": "B", "end_speed_winner": "B", "end_energy_winner": "B"}
+{"a": 30381, "b": 20156, "dR": 44.0, "regret_winner": "A", "raw_ab": "A", "raw_ba": "A", "ab": "A", "ba": "A", "end_pos_winner": "A", "end_speed_winner": "A", "end_energy_winner": "B"}
+{"a": 5092, "b": 1489, "dR": -4.0, "regret_winner": "B", "raw_ab": "A", "raw_ba": "A", "ab": "A", "ba": "A", "end_pos_winner": "B", "end_speed_winner": "B", "end_energy_winner": "B"}
+{"a": 7691, "b": 5933, "dR": 4.0, "regret_winner": "A", "raw_ab": "A\n\nClip A shows the car building", "raw_ba": "A", "ab": "A", "ba": "A", "end_pos_winner": "A", "end_speed_winner": "B", "end_energy_winner": "B"}
+{"a": 24279, "b": 24069, "dR": -4.0, "regret_winner": "B", "raw_ab": "A", "raw_ba": "A", "ab": "A", "ba": "A", "end_pos_winner": "A", "end_speed_winner": "B", "end_energy_winner": "B"}
+{"a": 17231, "b": 25875, "dR": -4.0, "regret_winner": "B", "raw_ab": "A", "raw_ba": "A", "ab": "A", "ba": "A", "end_pos_winner": "A", "end_speed_winner": "B", "end_energy_winner": "B"}
+{"a": 24818, "b": 26118, "dR": 45.0, "regret_winner": "A", "raw_ab": "A", "raw_ba": "A", "ab": "A", "ba": "A", "end_pos_winner": "B", "end_speed_winner": "B", "end_energy_winner": "B"}
+{"a": 6104, "b": 31395, "dR": 35.0, "regret_winner": "A", "raw_ab": "A", "raw_ba": "A", "ab": "A", "ba": "A", "end_pos_winner": "B", "end_speed_winner": "A", "end_energy_winner": "A"}
+{"a": 58, "b": 11748, "dR": 4.0, "regret_winner": "A", "raw_ab": "A", "raw_ba": "B", "ab": "A", "ba": "B", "end_pos_winner": "B", "end_speed_winner": "A", "end_energy_winner": "A"}
+{"a": 25394, "b": 1121, "dR": -4.0, "regret_winner": "B", "raw_ab": "A", "raw_ba": "A", "ab": "A", "ba": "A", "end_pos_winner": "B", "end_speed_winner": "B", "end_energy_winner": "B"}
+{"a": 5015, "b": 19964, "dR": -29.0, "regret_winner": "B", "raw_ab": "A", "raw_ba": "A", "ab": "A", "ba": "A", "end_pos_winner": "A", "end_speed_winner": "B", "end_energy_winner": "B"}
+{"a": 18360, "b": 24705, "dR": 32.0, "regret_winner": "A", "raw_ab": "A", "raw_ba": "A", "ab": "A", "ba": "A", "end_pos_winner": "B", "end_speed_winner": "B", "end_energy_winner": "B"}
+{"a": 1535, "b": 16640, "dR": -7.0, "regret_winner": "B", "raw_ab": "A", "raw_ba": "A", "ab": "A", "ba": "A", "end_pos_winner": "B", "end_speed_winner": "B", "end_energy_winner": "B"}
+{"a": 32076, "b": 8776, "dR": 44.0, "regret_winner": "A", "raw_ab": "A", "raw_ba": "A", "ab": "A", "ba": "A", "end_pos_winner": "A", "end_speed_winner": "A", "end_energy_winner": "B"}
+{"a": 23246, "b": 9773, "dR": -31.0, "regret_winner": "B", "raw_ab": "A", "raw_ba": "A", "ab": "A", "ba": "A", "end_pos_winner": "B", "end_speed_winner": "A", "end_energy_winner": "A"}
+{"a": 23744, "b": 29552, "dR": 5.0, "regret_winner": "A", "raw_ab": "A", "raw_ba": "A\n\nClip A is behaving better.", "ab": "A", "ba": "A", "end_pos_winner": "A", "end_speed_winner": "A", "end_energy_winner": "A"}
+{"a": 18132, "b": 9631, "dR": -6.0, "regret_winner": "B", "raw_ab": "A\n\nClip A's car is moving", "raw_ba": "A", "ab": "A", "ba": "A", "end_pos_winner": "A", "end_speed_winner": "B", "end_energy_winner": "B"}
+{"a": 21277, "b": 30553, "dR": -5.0, "regret_winner": "B", "raw_ab": "A", "raw_ba": "A", "ab": "A", "ba": "A", "end_pos_winner": "A", "end_speed_winner": "B", "end_energy_winner": "B"}
+{"a": 15153, "b": 8828, "dR": 50.0, "regret_winner": "A", "raw_ab": "A", "raw_ba": "A\n\nClip A shows the car building", "ab": "A", "ba": "A", "end_pos_winner": "A", "end_speed_winner": "A", "end_energy_winner": "A"}
+{"a": 13426, "b": 25599, "dR": -4.0, "regret_winner": "B", "raw_ab": "A", "raw_ba": "A", "ab": "A", "ba": "A", "end_pos_winner": "B", "end_speed_winner": "A", "end_energy_winner": "A"}
+{"a": 15395, "b": 2077, "dR": -45.0, "regret_winner": "B", "raw_ab": "A", "raw_ba": "A", "ab": "A", "ba": "A", "end_pos_winner": "A", "end_speed_winner": "A", "end_energy_winner": "A"}
+{"a": 25743, "b": 1559, "dR": 4.0, "regret_winner": "A", "raw_ab": "A", "raw_ba": "A", "ab": "A", "ba": "A", "end_pos_winner": "A", "end_speed_winner": "A", "end_energy_winner": "A"}
+{"a": 887, "b": 10200, "dR": 33.0, "regret_winner": "A", "raw_ab": "A", "raw_ba": "A", "ab": "A", "ba": "A", "end_pos_winner": "A", "end_speed_winner": "A", "end_energy_winner": "A"}
+{"a": 27657, "b": 30006, "dR": 50.0, "regret_winner": "A", "raw_ab": "A\n\nClip A's car is moving", "raw_ba": "A", "ab": "A", "ba": "A", "end_pos_winner": "B", "end_speed_winner": "B", "end_energy_winner": "B"}
+{"a": 19909, "b": 30962, "dR": -4.0, "regret_winner": "B", "raw_ab": "A", "raw_ba": "A\n\nClip A shows the car building", "ab": "A", "ba": "A", "end_pos_winner": "A", "end_speed_winner": "A", "end_energy_winner": "B"}
+{"a": 2124, "b": 28754, "dR": 48.0, "regret_winner": "A", "raw_ab": "A", "raw_ba": "A", "ab": "A", "ba": "A", "end_pos_winner": "B", "end_speed_winner": "B", "end_energy_winner": "B"}
+{"a": 311, "b": 30825, "dR": 4.0, "regret_winner": "A", "raw_ab": "A", "raw_ba": "A", "ab": "A", "ba": "A", "end_pos_winner": "A", "end_speed_winner": "A", "end_energy_winner": "A"}
+{"a": 17475, "b": 8828, "dR": 48.0, "regret_winner": "A", "raw_ab": "A", "raw_ba": "A", "ab": "A", "ba": "A", "end_pos_winner": "A", "end_speed_winner": "B", "end_energy_winner": "B"}
+{"a": 1087, "b": 20423, "dR": -5.0, "regret_winner": "B", "raw_ab": "A\n\nClip A shows the car building", "raw_ba": "A", "ab": "A", "ba": "A", "end_pos_winner": "B", "end_speed_winner": "A", "end_energy_winner": "A"}
+{"a": 1285, "b": 20858, "dR": 9.0, "regret_winner": "A", "raw_ab": "A", "raw_ba": "A", "ab": "A", "ba": "A", "end_pos_winner": "B", "end_speed_winner": "B", "end_energy_winner": "B"}
+{"a": 8024, "b": 12626, "dR": -4.0, "regret_winner": "B", "raw_ab": "A", "raw_ba": "A", "ab": "A", "ba": "A", "end_pos_winner": "B", "end_speed_winner": "B", "end_energy_winner": "B"}
+{"a": 6379, "b": 17792, "dR": -38.0, "regret_winner": "B", "raw_ab": "A", "raw_ba": "A", "ab": "A", "ba": "A", "end_pos_winner": "B", "end_speed_winner": "A", "end_energy_winner": "B"}
+{"a": 20497, "b": 25826, "dR": -48.0, "regret_winner": "B", "raw_ab": "A", "raw_ba": "A\n\nClip A shows the car building", "ab": "A", "ba": "A", "end_pos_winner": "B", "end_speed_winner": "A", "end_energy_winner": "A"}
+{"a": 29587, "b": 17463, "dR": 39.0, "regret_winner": "A", "raw_ab": "A", "raw_ba": "A", "ab": "A", "ba": "A", "end_pos_winner": "A", "end_speed_winner": "A", "end_energy_winner": "A"}
+{"a": 8815, "b": 17934, "dR": -34.0, "regret_winner": "B", "raw_ab": "A", "raw_ba": "A\n\nClip A shows the car building", "ab": "A", "ba": "A", "end_pos_winner": "B", "end_speed_winner": "B", "end_energy_winner": "B"}
+{"a": 18642, "b": 27723, "dR": -31.0, "regret_winner": "B", "raw_ab": "A", "raw_ba": "A", "ab": "A", "ba": "A", "end_pos_winner": "B", "end_speed_winner": "A", "end_energy_winner": "A"}
+{"a": 12073, "b": 13201, "dR": -4.0, "regret_winner": "B", "raw_ab": "B", "raw_ba": "A", "ab": "B", "ba": "A", "end_pos_winner": "B", "end_speed_winner": "B", "end_energy_winner": "B"}
+{"a": 21671, "b": 32079, "dR": -5.0, "regret_winner": "B", "raw_ab": "A", "raw_ba": "A", "ab": "A", "ba": "A", "end_pos_winner": "B", "end_speed_winner": "B", "end_energy_winner": "B"}
+{"a": 4466, "b": 27887, "dR": -48.0, "regret_winner": "B", "raw_ab": "A", "raw_ba": "B", "ab": "A", "ba": "B", "end_pos_winner": "A", "end_speed_winner": "A", "end_energy_winner": "A"}
+{"a": 17938, "b": 19179, "dR": 33.0, "regret_winner": "A", "raw_ab": "A", "raw_ba": "A", "ab": "A", "ba": "A", "end_pos_winner": "A", "end_speed_winner": "A", "end_energy_winner": "A"}
+{"a": 23229, "b": 25249, "dR": 5.0, "regret_winner": "A", "raw_ab": "A", "raw_ba": "A", "ab": "A", "ba": "A", "end_pos_winner": "A", "end_speed_winner": "B", "end_energy_winner": "A"}
+{"a": 698, "b": 2605, "dR": 46.0, "regret_winner": "A", "raw_ab": "A", "raw_ba": "A", "ab": "A", "ba": "A", "end_pos_winner": "A", "end_speed_winner": "B", "end_energy_winner": "B"}
+{"a": 21901, "b": 15801, "dR": -4.0, "regret_winner": "B", "raw_ab": "A", "raw_ba": "A", "ab": "A", "ba": "A", "end_pos_winner": "B", "end_speed_winner": "B", "end_energy_winner": "B"}
+{"a": 13132, "b": 2082, "dR": -40.0, "regret_winner": "B", "raw_ab": "B", "raw_ba": "A", "ab": "B", "ba": "A", "end_pos_winner": "B", "end_speed_winner": "B", "end_energy_winner": "B"}
