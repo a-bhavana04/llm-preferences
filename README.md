@@ -1,147 +1,183 @@
-# LLM Preferences: Which Preference Model Do LLM Judges Follow?
+# Do LLM Judges Evaluate Behavior the Way Humans Do?
 
-CS 690S (AI Alignment, UMass) final project.
+**CS 690S (AI Alignment, UMass Amherst) final project.**
 Anjali Kanvinde, Bhavana Anand, Sharvi Endait.
 
-## What this is
+## Motivation
 
-We test whether LLM judges compare short trajectory clips by **partial return**
-(total reward collected) or **regret** (how good each decision was relative to the
-best option), and whether they match humans.
+RLAIF pipelines increasingly replace human raters with LLM "judges," but assume those judges
+evaluate multi-step behavior the way humans do, so we test whether they actually do, and what breaks
+when they don't.
 
-**Main finding (H1):** in the Knox et al. delivery gridworld, LLM judges
-(Llama-3.1-8B, Qwen-2.5-7B) follow partial return, while humans follow regret,
-on identical clips.
+## Preference model
 
-Judge model:
+We compare two short trajectory clips $A$, $B$ with a Bradley–Terry model:
 
     P(A > B) = sigmoid( tau * [ a*(G_A - G_B) + b*(dV_A - dV_B) ] )
 
-- `(a,b) = (1,0)` partial return, `(1,1)` regret, `(0,1)` outcome-only
-- `G` = partial return of a clip, `dV = V*(end) - V*(start)`
-- Under deterministic dynamics, regret = `G + dV`.
+- `G` = partial return of a clip (summed reward); `dV = V*(end) - V*(start)`.
+- `(a,b) = (1,0)` **partial return**, `(1,1)` **regret** (`= G + dV`), `(0,1)` **outcome-only** (`dV` alone).
+- Humans are known to follow **regret** (Knox et al. 2022); standard pipelines assume **partial return**.
 
-## Key result
+## Hypotheses
 
-651 discriminating pairs (partial return and regret predict opposite winners),
-order-consistent answers:
+- **H1**: LLM judges follow partial return while humans follow regret, on identical clips.
+- **H2**: prompting (CoT / rubric / few-shot) can steer judges toward regret.
+- **H3**: a reward learned from judge labels is misspecified and yields reward-hacking policies.
+- **H4**: the effect transfers to a second domain (discretized MountainCar).
 
-| Judge            | Partial return | Regret |
-|------------------|----------------|--------|
-| Llama-3.1-8B     | 0.98           | 0.02   |
-| Qwen-2.5-7B      | 0.81           | 0.19   |
-| Humans           | 0.40           | 0.60   |
+## Setup per hypothesis
 
-Full-set fits agree: partial return wins for both LLMs (dAIC 176 Llama, 111 Qwen
-over regret); regret wins for humans (dAIC 166 over partial return).
-Full tables, Wilson intervals and caveats are in `RESULTS_NOTES.md`.
+Domain: the Knox et al. delivery gridworld (10×10), 1,793 human-labelled clip pairs, with exact
+`V*`. Judges: Qwen2.5-7B/14B/32B, Llama-3.1-8B, Gemma-3-27B (FP8, vLLM), and a hosted GPT-4.1-mini;
+each pair asked in both display orders at temperature 0. Pair sets:
 
-### Scale and capability check (60 discriminating pairs)
+- **H1**: *discriminating* pairs (651): partial return and regret pick opposite winners. Vote count
+  + full-set maximum-likelihood fits + a scale sweep (7B→32B).
+- **H2**: re-query the judges with each prompt variant (chain-of-thought, decision-quality rubric,
+  few-shot worked examples) on the 60-pair screen.
+- **H1/H2 capability**: *separating* pairs (253): regret vs outcome-only pick opposite winners.
+  Hand the judge `dV` (or `V*`) and test whether it combines `G + dV` or follows one number alone.
+- **H3**: learn a 6-feature reward from each label source (partial-return and regret assumptions),
+  solve for the optimal policy exactly (policy iteration), score it under the true reward; perfect-labeler
+  controls isolate the cause.
+- **H4**: repeat the measurement in discretized MountainCar (exact `V*`, no human labels; judges
+  scored against ground-truth regret).
 
-Share of order-consistent answers agreeing with regret. `rewards` is the standard
-prompt; `regret_given` also states each clip's dV, so the judge does not have to
-compute the lookahead itself.
+## Results
 
-| Judge                | `rewards` prompt | `regret_given` prompt |
-|----------------------|------------------|-----------------------|
-| Qwen-2.5-7B          | 0.09 (3/32)      | 1.00 (48/48)          |
-| Llama-3.1-8B         | 0.00 (0/38)      | 1.00 (58/58)          |
-| Qwen-2.5-32B (FP8)   | 0.02 (1/57)      | 1.00 (55/55)          |
-| Gemma-3-27B (FP8)    | 0.02 (1/56)      | 1.00 (60/60)          |
-| Humans               | 0.61 (31/51)     | -                     |
+**H1: judges follow partial return, humans follow regret; scale doesn't change it** (disc60, direct prompt)
 
-The ~30B judges from two families (Qwen, Gemma) still follow partial return (and is far more order-consistent:
-59/60 and 56/60 pairs vs 34/60 for the 7B), but every judge switches to regret once given dV.
-This points to a capability limit rather than a preference for partial return.
-Qwen-2.5-72B was attempted on Unity but dropped after repeated multi-GPU startup
-failures; the ~30B judges are the largest tested.
+| Labeler | Order-consistent | Partial return | Regret |
+|---|---|---|---|
+| Qwen2.5-7B | 32/60 | 0.91 | 0.09 |
+| Llama-3.1-8B | 38/60 | 1.00 | 0.00 |
+| Qwen2.5-14B | 56/60 | 0.98 | 0.02 |
+| Gemma-3-27B | 56/60 | 0.98 | 0.02 |
+| Qwen2.5-32B | 59/60 | 0.98 | 0.02 |
+| Humans | n/a | 0.39 | 0.61 |
 
-## This repo contains only our work
+Larger judges are more *order-consistent* (59/60 vs 32/60) but no more regret-like. On ordinary
+separating pairs (no clip reaches the goal or sheep), which genuinely require combining `G` and `dV`,
+no judge combines (Llama 0/112, Qwen 0/92, GPT-4.1-mini 3/102): a capability limit, not a taste.
+Full-set fits agree (ΔAIC 176/111 for partial
+return over regret; 166 for regret over partial return for humans).
 
-The environment, gridworld code and human labels are from the Knox et al. repo
-and are **not** redistributed here:
+**H2: prompting only partly steers judges toward regret** (GPT-4.1-mini, disc60, regret agreement)
+
+| Prompt | Agrees w/ regret |
+|---|---|
+| Chain-of-thought | 0.00 |
+| Rubric | 0.36 |
+| Few-shot (worked examples) | 0.61 |
+
+Only demonstration (few-shot) partially works; instruction and reasoning scaffolding do not.
+
+**H3: rewards learned from judge labels are misspecified and reward-hackable**
+(scaled return: 1 = optimal, 0 = random; coin:step unregularized, truth ≈ 1)
+
+| Labels | PR assumption | Regret assumption | coin:step |
+|---|---|---|---|
+| Perfect regret | 0.993 | 1.000 | 0.59 |
+| Perfect partial return | 0.771 | breaks down | 1.56 |
+| Human | 0.716 | 0.999 | 0.43 |
+| Llama-3.1-8B | −3.83 | breaks down | 5.95 |
+| Qwen2.5-7B | −3.83 | breaks down | 59.9 |
+
+The LLM-label rewards overvalue the never-depleting coin by 6–60×, so the optimal policy loops on it
+forever instead of delivering. Perfect/human labels give delivering policies. Neither a little human
+data nor a coin-weight cap reliably repairs both judges: the cap fixes Llama but exposes a second
+distortion in Qwen (it values time too little), so mitigation is model-specific.
+
+**H4: MountainCar transfer, not supported**
+
+| Clips | Plain prompt | V* shown |
+|---|---|---|
+| Equal-length (tests regret only) | ~chance (Llama 0.54, Qwen 0.49) | above chance (0.74 / 0.65) |
+| Unequal-length | Qwen follows regret winner (0.70), not partial return | follows V* alone (0.96) |
+
+The gridworld partial-return behavior does not reproduce in MountainCar; it appears to depend on
+visible per-step rewards the judge can sum. Which preference model a judge follows depends on what
+it can compute.
+
+Full tables are in [`RESULTS_NOTES.md`](RESULTS_NOTES.md).
+
+## File structure
+
+    h1_preference_model/      # H1 + H2: which preference model judges and humans follow
+      fit_models.py           #   model fitter + simulated-judge recovery check
+      load_human_prefs.py     #   load the Knox human labels
+      fit_human.py            #   human baseline fit (reproduces regret CV 0.574)
+      fit_llm.py              #   fit the three models to LLM labels
+      serialize_segments.py   #   turn a clip pair into a text prompt
+      summarize_labels.py     #   order-consistent agreement + Wilson CIs
+      compare_prompts.py      #   H2 prompt-variant comparison table
+      separation.py           #   capability test on the 253 separating pairs
+      selection_check.py      #   H1 all-651 pairs, orders averaged
+      plot_scale_trend.py     #   scale-trend figure
+      verify_vstar_bug.py     #   documents the Knox-repo V* bug
+      figures/scale_trend.pdf
+    h3_reward_learning/       # H3: canonical reward-learning experiment
+      h3_full_vi.py           #   exact policy iteration, coin:step + scaled return, mitigation sweep
+      common.py               #   shared data loader
+      h3_canonical.txt        #   the run of record
+    h4_mountaincar/           # H4: MountainCar transfer (run its scripts from inside the folder)
+    query_llm.py              # query an LLM judge (Ollama / OpenAI-compatible), both orders, resume
+    run_judge_unity.sbatch    # SLURM: serve a ~30B judge with vLLM on Unity, run query_llm.py
+    RESULTS_NOTES.md          # full results, tables, caveats
+    data/llm_labels/*.jsonl   # the LLM judgments we collected (ours to share)
+
+Human data (`data/human_prefs/`) is **gitignored and not redistributed**, so get it from the Knox
+release. The environment and gridworld code are from the Knox et al. repo and are not included here:
 https://github.com/Stephanehk/Learning-OA-From-Prefs
 
-Layout (run everything from the repo root unless noted):
+## How to use the code
 
-- `h1_preference_model/` - H1/H2: which preference model judges and humans follow
-  - `fit_models.py` - model fitter + simulated-judge recovery check
-  - `load_human_prefs.py` - load the Knox human labels
-  - `fit_human.py` - reproduce the human baseline fit
-  - `fit_llm.py` - fit the three models to LLM labels, plus the game-ending-segment split
-  - `serialize_segments.py` - turn a clip pair into a text prompt
-  - `summarize_labels.py` - order-consistent agreement with partial return / regret / outcome-only (Wilson CIs)
-  - `compare_prompts.py` - one table comparing prompt variants on the same pairs (H2)
-  - `plot_scale_trend.py` - scale-trend figure (`h1_preference_model/figures/scale_trend.pdf`)
-  - `verify_vstar_bug.py` - documents a V* bug in the Knox repo (see note below)
-- `h3_reward_learning/` - H3: canonical reward-learning experiment
-  - `h3_full_vi.py` + `common.py` - full policy iteration, coin:step + scaled return, anchoring/coin-cap sweep
-  - `h3_canonical.txt` - its output
-- `h4_mountaincar/` - H4: MountainCar transfer (run its scripts from inside that folder; see its README)
-- `query_llm.py` - query an LLM judge (Ollama / OpenAI-compatible), both orderings, with re-ask + resume;
-  prompt variants include `fewshot` (three worked examples answered by regret, H2)
-- `run_judge_unity.sbatch` - SLURM job: serve a ~30B judge with vLLM on Unity and run `query_llm.py`
-- `RESULTS_NOTES.md` - full results, tables, data caveats
-- `data/llm_labels/*.jsonl` - the LLM judgments we collected (ours to share)
-
-## Setup (teammates start here)
-
-The scripts import `learn_advantage` from the Knox repo (it is not pip-installable), so
-clone this repo inside a Knox clone and point `PYTHONPATH` at the Knox root:
+The scripts import `learn_advantage` from the Knox repo (not pip-installable), so clone this repo
+inside a Knox clone and point `PYTHONPATH` at the Knox root:
 
     git clone https://github.com/Stephanehk/Learning-OA-From-Prefs
     cd Learning-OA-From-Prefs
     python3 -m venv venv && source venv/bin/activate
-    pip install -r requirements.txt
-    pip install torch
+    pip install -r requirements.txt && pip install torch
+    git clone <this-repo-url> llm-preferences && cd llm-preferences
+    export PYTHONPATH=..
 
-    git clone <this-repo-url> llm-preferences
-    cd llm-preferences
-    export PYTHONPATH=..          # makes learn_advantage importable
+Place the Knox human data in `data/human_prefs/`. Local judges run via Ollama
+(`ollama pull llama3.1:8b`, `ollama pull qwen2.5:7b`).
 
-Human preference data (`data/human_prefs/`, inside this repo's root) is **not** in git
-(it is gitignored). Get it from the Knox release and place it there before running the
-H1 or H3 scripts.
+Run from the repo root (DATA_DIR holds `b/human_prefs/` and `a/llm_labels/`):
 
-LLM judges run locally via Ollama (https://ollama.com):
-
-    ollama pull llama3.1:8b
-    ollama pull qwen2.5:7b
-
-## Reproduce
-
-From the repo root, with the venv active and `PYTHONPATH=..`:
-
-    python h1_preference_model/fit_human.py                         # human baseline (regret CV 0.574)
-    python query_llm.py --model llama3.1:8b --pairs all             # collect labels (long: ~14h local)
+    python h1_preference_model/fit_human.py                 # H1 human baseline
+    python h1_preference_model/verify_vstar_bug.py          # V* bug
+    python query_llm.py --model llama3.1:8b --pairs all      # collect judge labels
     python h1_preference_model/fit_llm.py data/llm_labels/llama3.1-8b_full.jsonl
-    python h1_preference_model/plot_scale_trend.py                  # scale figure
-    python h3_reward_learning/h3_full_vi.py DATA_DIR --out /tmp/h3.txt   # DATA_DIR has b/human_prefs/, a/llm_labels/
-    cd h4_mountaincar && python h4_table.py                         # H4 table (rewrites H4_SUMMARY.md)
+    python h1_preference_model/summarize_labels.py FILE...   # agreement shares
+    python h1_preference_model/separation.py DATA_DIR        # capability test (separating pairs)
+    python h1_preference_model/selection_check.py DATA_DIR   # H1 all-651, orders averaged
+    python h1_preference_model/plot_scale_trend.py           # scale figure
+    python h3_reward_learning/h3_full_vi.py DATA_DIR --out FILE   # H3 (reproduces h3_canonical.txt)
+    cd h4_mountaincar && python h4_table.py                  # H4 (run from inside the folder)
 
-Larger judges on Unity (weights from the shared `/datasets/ai` mirror; setup and usage in the
-script header, which copies `query_llm.py` and `h1_preference_model/*.py` flat into the job directory):
+Larger judges on Unity (setup in the script header):
 
     JUDGE=qwen32 QUANT=fp8 TP=1 NAME=qwen2.5-32b-fp8 sbatch --gpus=1 --cpus-per-task=8 --mem=64G run_judge_unity.sbatch
     JUDGE=gemma27 QUANT=fp8 TP=1 NAME=gemma-3-27b-fp8 VARIANT="rewards regret_given" sbatch --gpus=1 --cpus-per-task=8 --mem=64G run_judge_unity.sbatch
 
-## Status
+### Note on the V* bug
 
-- **H1** (LLM vs. human preference model): done, supported.
-- **H2** (steering via chain-of-thought / rubric / few-shot): few-shot moves gpt-4.1-mini to the human
-  regret rate (0.61) where CoT and rubric do not; Qwen-7B / Llama-8B few-shot runs pending on Unity.
-- **H3** (policy degradation from mismatch): not started.
-- **H4** (transfer to discretized MountainCar): not started.
+The Knox repo's successor-feature `V*` (`calc_value`, via `learn_successor_feature_iter`) zeroes the
+terminal transition, making `V*` too low by the goal reward (50); `value_iteration` is correct and is
+what we use throughout. The published human result reproduces only with the corrected `V*`.
+`verify_vstar_bug.py` documents it. Not yet reported upstream.
 
-Biggest open item: the **capability-vs-preference confound**. The 8B models may
-follow partial return because they cannot compute regret's lookahead. Partly
-answered: Qwen-2.5-32B and Gemma-3-27B still follow partial return, and all judges follow regret
-when given dV (see "Scale and capability check"). A judge above ~30B (the 72B
-runs were dropped) is the remaining test.
+## References
 
-## Note on the V* bug
-
-The Knox repo's value iteration zeroes successor features on the terminal
-transition; the published human result reproduces only with the corrected V*.
-We use the corrected version. `verify_vstar_bug.py` documents it. Not yet
-reported upstream.
+- W. B. Knox et al. *Models of human preference for learning reward functions.* TMLR, 2024.
+  arXiv:2206.02231. (Delivery gridworld, human labels, regret model. Data DOI 10.18738/T8/S4WTWR.)
+- W. B. Knox et al. *Learning optimal advantage from preferences and mistaking it for reward.*
+  AAAI, 2024. arXiv:2310.02456.
+- H. Lee et al. *RLAIF vs. RLHF.* ICML, 2024. arXiv:2309.00267.
+- Y. Wang et al. *RL-VLM-F.* ICML, 2024. arXiv:2402.03681.
+- J. Skalse et al. *Defining and characterizing reward hacking.* NeurIPS, 2022. arXiv:2209.13085.
+- A. Pan, K. Bhatia, J. Steinhardt. *The effects of reward misspecification.* ICLR, 2022. arXiv:2201.03544.
