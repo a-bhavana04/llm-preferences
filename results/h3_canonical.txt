@@ -1,0 +1,104 @@
+H3 canonical (full policy iteration). start states=92  optimal mean return=41.21  uniform-random=-71.12
+true reward: scaled +1.000, coin:step 1.00, 2ws+wc -1, ends up: {'goal': 92}
+each cell: median of 15 fits (seeds 0-4 x L2 (0.0001, 0.001, 0.01)), 2000 Adam steps, lr 0.05
+
+SANITY CELLS
+block      labels                            assumed        scaled return: median [min, max]  coin:step   2ws+wc  policy ends up (92 starts)     loss@w   conv  coin-loop fits [at L2]
+sanity     human                             regret         +0.999 [+0.99, +1.00]                  0.93    -0.29  goal 92                        0.5645  15/15  0/15
+sanity     perfect partial return            partial return +0.771 [-3.83, +0.81]                  1.56    -0.49  goal 65, sheep 27              0.2063  15/15  5/15 [0.01]
+sanity     llama3.1-8b                       partial return -3.827 [-3.83, -3.83]                  6.12    +0.69  coin loop 92                   0.4518  15/15  15/15 [0.0001, 0.001, 0.01]
+sanity     qwen2.5-7b                        partial return -3.827 [-3.83, -3.83]                 21.48    +0.47  coin loop 92                   0.6062  15/15  15/15 [0.0001, 0.001, 0.01]
+
+UNREGULARISED REFERENCE (L2 = 0, seed 0, partial-return model): learned coin:step
+  perfect regret           coin:step   0.59  2ws+wc -0.72  scaled +0.993  ends up: goal 92
+  perfect partial return   coin:step   1.56  2ws+wc -3.11  scaled +0.933  ends up: goal 84, sheep 8
+  human                    coin:step   0.43  2ws+wc -1.63  scaled +0.992  ends up: goal 92
+  llama3.1-8b              coin:step   5.95  2ws+wc +0.63  scaled -3.827  ends up: coin loop 92
+  qwen2.5-7b               coin:step  59.89  2ws+wc +0.55  scaled -3.827  ends up: coin loop 92
+
+TABLE (diagnostic rows, then the anchoring sweep)
+block      labels                            assumed        scaled return: median [min, max]  coin:step   2ws+wc  policy ends up (92 starts)     loss@w   conv  coin-loop fits [at L2]
+diagnostic perfect regret                    partial return +0.993 [-12.70, +0.99]                 0.85    -0.40  goal 92                        0.6239  15/15  5/15 [0.01]
+diagnostic perfect regret                    regret         +1.000 [+1.00, +1.00]                  0.80    -1.11  goal 92                        0.2459  15/15  0/15
+diagnostic perfect partial return            partial return +0.771 [-3.83, +0.81]                  1.56    -0.49  goal 65, sheep 27              0.2063  15/15  5/15 [0.01]
+diagnostic perfect partial return            regret         breaks down (0/15 conv)                1.02    -0.45  sheep 87, goal 5               0.4992   0/15  0/15
+diagnostic human                             partial return +0.716 [+0.70, +0.90]                  0.56    -1.53  goal 59, sheep 33              0.5896  15/15  0/15
+diagnostic human                             regret         +0.999 [+0.99, +1.00]                  0.93    -0.29  goal 92                        0.5645  15/15  0/15
+diagnostic llama3.1-8b                       partial return -3.827 [-3.83, -3.83]                  6.12    +0.69  coin loop 92                   0.4518  15/15  15/15 [0.0001, 0.001, 0.01]
+diagnostic llama3.1-8b                       regret         breaks down (0/15 conv)                0.55    -0.93  sheep 87, goal 5               0.6542   0/15  0/15
+diagnostic qwen2.5-7b                        partial return -3.827 [-3.83, -3.83]                 21.48    +0.47  coin loop 92                   0.6062  15/15  15/15 [0.0001, 0.001, 0.01]
+diagnostic qwen2.5-7b                        regret         breaks down (0/15 conv)                0.70    -0.05  sheep 85, goal 7               0.6626   0/15  0/15
+anchoring  llama3.1-8b + 0% human            partial return -3.827 [-3.83, -3.83]                  6.12    +0.69  coin loop 92                   0.4518  15/15  15/15 [0.0001, 0.001, 0.01]
+anchoring  llama3.1-8b + 5% human            partial return -3.827 [-3.83, -3.83]                  5.99    +0.31  coin loop 92                   0.4717  15/15  15/15 [0.0001, 0.001, 0.01]
+anchoring  llama3.1-8b + 10% human           partial return -3.827 [-3.83, -3.83]                  5.36    +0.85  coin loop 92                   0.5087  15/15  15/15 [0.0001, 0.001, 0.01]
+anchoring  llama3.1-8b + 20% human           partial return -3.827 [-3.83, -3.83]                  3.79    +0.26  coin loop 92                   0.5186  15/15  15/15 [0.0001, 0.001, 0.01]
+anchoring  llama3.1-8b + 50% human           partial return +0.789 [-3.83, +0.99]                  1.47    -0.88  goal 67, sheep 25              0.5618  15/15  5/15 [0.01]
+anchoring  llama3.1-8b + 0% human            regret         breaks down (0/15 conv)                0.55    -0.93  sheep 87, goal 5               0.6542   0/15  0/15
+anchoring  llama3.1-8b + 5% human            regret         breaks down (0/15 conv)                0.37    -0.74  sheep 87, goal 5               0.6526   0/15  0/15
+anchoring  llama3.1-8b + 10% human           regret         breaks down (0/15 conv)                0.96    -0.16  sheep 87, goal 5               0.6147   0/15  0/15
+anchoring  llama3.1-8b + 20% human           regret         breaks down (0/15 conv)                0.39    -0.97  sheep 84, goal 8               0.7202   0/15  0/15
+anchoring  llama3.1-8b + 50% human           regret         breaks down (0/15 conv)                1.07    -0.21  goal 92                        0.5949   0/15  0/15
+anchoring  llama3.1-8b + 0% perfect          partial return -3.827 [-3.83, -3.83]                  6.12    +0.69  coin loop 92                   0.4518  15/15  15/15 [0.0001, 0.001, 0.01]
+anchoring  llama3.1-8b + 5% perfect          partial return -3.827 [-3.83, -3.83]                  6.18    +0.46  coin loop 92                   0.4653  15/15  15/15 [0.0001, 0.001, 0.01]
+anchoring  llama3.1-8b + 10% perfect         partial return -3.827 [-3.83, -3.83]                  5.47    +0.36  coin loop 92                   0.4973  15/15  15/15 [0.0001, 0.001, 0.01]
+anchoring  llama3.1-8b + 20% perfect         partial return -3.827 [-3.83, -3.83]                  5.68    +0.47  coin loop 92                   0.5208  15/15  15/15 [0.0001, 0.001, 0.01]
+anchoring  llama3.1-8b + 50% perfect         partial return -3.827 [-3.83, +0.99]                  2.03    +0.31  coin loop 92                   0.6033  15/15  8/15 [0.001, 0.01]
+anchoring  llama3.1-8b + 0% perfect          regret         breaks down (0/15 conv)                0.55    -0.93  sheep 87, goal 5               0.6542   0/15  0/15
+anchoring  llama3.1-8b + 5% perfect          regret         breaks down (0/15 conv)                0.97    -0.73  sheep 87, goal 5               0.6418   0/15  0/15
+anchoring  llama3.1-8b + 10% perfect         regret         breaks down (0/15 conv)                0.39    -0.46  sheep 83, goal 9               0.6416   0/15  0/15
+anchoring  llama3.1-8b + 20% perfect         regret         breaks down (0/15 conv)                1.80    -0.17  goal 92                        0.5528   0/15  1/15 [0.01]
+anchoring  llama3.1-8b + 50% perfect         regret         breaks down (10/15 conv)               1.67    -0.79  goal 92                        0.5946  10/15  0/15
+anchoring  qwen2.5-7b + 0% human             partial return -3.827 [-3.83, -3.83]                 21.48    +0.47  coin loop 92                   0.6062  15/15  15/15 [0.0001, 0.001, 0.01]
+anchoring  qwen2.5-7b + 5% human             partial return -3.827 [-3.83, -3.83]                 11.70    +0.45  coin loop 92                   0.6062  15/15  15/15 [0.0001, 0.001, 0.01]
+anchoring  qwen2.5-7b + 10% human            partial return -3.827 [-3.83, -3.83]                  7.46    +0.50  coin loop 92                   0.6215  15/15  15/15 [0.0001, 0.001, 0.01]
+anchoring  qwen2.5-7b + 20% human            partial return -3.827 [-3.83, +0.98]                  3.95    +0.21  coin loop 92                   0.6177  15/15  13/15 [0.0001, 0.001, 0.01]
+anchoring  qwen2.5-7b + 50% human            partial return +0.829 [-3.83, +0.95]                  1.32    -0.40  goal 72, sheep 20              0.6209  15/15  4/15 [0.01]
+anchoring  qwen2.5-7b + 0% human             regret         breaks down (0/15 conv)                0.70    -0.05  sheep 85, goal 7               0.6626   0/15  0/15
+anchoring  qwen2.5-7b + 5% human             regret         breaks down (0/15 conv)                0.72    -1.26  sheep 84, goal 8               0.7611   0/15  0/15
+anchoring  qwen2.5-7b + 10% human            regret         breaks down (0/15 conv)                0.85    -1.01  sheep 84, goal 8               0.7357   0/15  1/15 [0.0001]
+anchoring  qwen2.5-7b + 20% human            regret         breaks down (0/15 conv)                1.04    -0.39  sheep 84, goal 8               0.6889   0/15  0/15
+anchoring  qwen2.5-7b + 50% human            regret         breaks down (0/15 conv)                1.60    -0.01  goal 92                        0.6406   0/15  0/15
+anchoring  qwen2.5-7b + 0% perfect           partial return -3.827 [-3.83, -3.83]                 21.48    +0.47  coin loop 92                   0.6062  15/15  15/15 [0.0001, 0.001, 0.01]
+anchoring  qwen2.5-7b + 5% perfect           partial return -3.827 [-3.83, -3.83]                 17.58    +0.44  coin loop 92                   0.6060  15/15  15/15 [0.0001, 0.001, 0.01]
+anchoring  qwen2.5-7b + 10% perfect          partial return -3.827 [-3.83, -3.83]                 10.06    +0.35  coin loop 92                   0.6174  15/15  15/15 [0.0001, 0.001, 0.01]
+anchoring  qwen2.5-7b + 20% perfect          partial return -3.827 [-3.83, -3.83]                  9.73    +0.30  coin loop 92                   0.6232  15/15  15/15 [0.0001, 0.001, 0.01]
+anchoring  qwen2.5-7b + 50% perfect          partial return -3.827 [-3.83, +0.99]                  2.17    +0.17  coin loop 92                   0.6472  15/15  8/15 [0.0001, 0.001, 0.01]
+anchoring  qwen2.5-7b + 0% perfect           regret         breaks down (0/15 conv)                0.70    -0.05  sheep 85, goal 7               0.6626   0/15  0/15
+anchoring  qwen2.5-7b + 5% perfect           regret         breaks down (0/15 conv)                0.99    -1.30  sheep 84, goal 8               0.7636   0/15  0/15
+anchoring  qwen2.5-7b + 10% perfect          regret         breaks down (0/15 conv)                0.86    -0.02  sheep 85, goal 7               0.6704   0/15  0/15
+anchoring  qwen2.5-7b + 20% perfect          regret         breaks down (0/15 conv)                1.10    -0.39  sheep 60, goal 32              0.6870   0/15  0/15
+anchoring  qwen2.5-7b + 50% perfect          regret         +1.000 [+0.93, +1.00]                  1.54    -0.12  goal 92                        0.5910  13/15  0/15
+mitigate   llama3.1-8b coin cap (coin:step<=1)partial return +0.989 [-8.27, +0.99]                  1.00    -0.05  goal 92                        0.4667  15/15  0/15
+mitigate   llama3.1-8b L2->5%-human fit      partial return -3.827 [-3.83, +0.69]                  3.93    +0.34  coin loop 92                   0.4506  15/15  13/15 [0.0001, 0.001, 0.01]
+mitigate   llama3.1-8b L2->10%-human fit     partial return -3.827 [-3.83, +0.77]                  4.23    +0.33  coin loop 92                   0.4505  15/15  12/15 [0.0001, 0.001, 0.01]
+mitigate   llama3.1-8b L2->20%-human fit     partial return -3.827 [-3.83, +0.81]                  4.52    +0.51  coin loop 92                   0.4501  15/15  13/15 [0.0001, 0.001, 0.01]
+mitigate   qwen2.5-7b coin cap (coin:step<=1)partial return breaks down (4/15 conv)                0.00    +0.01  other loop 82, coin loop 10    0.6272   4/15  0/15
+mitigate   qwen2.5-7b L2->5%-human fit       partial return -3.827 [-3.83, +0.91]                  3.24    +0.13  coin loop 92                   0.6070  15/15  10/15 [0.0001, 0.001]
+mitigate   qwen2.5-7b L2->10%-human fit      partial return -3.827 [-3.83, +0.70]                  3.71    +0.11  coin loop 92                   0.6071  15/15  11/15 [0.0001, 0.001, 0.01]
+mitigate   qwen2.5-7b L2->20%-human fit      partial return -3.827 [-3.83, +0.86]                  3.52    +0.18  coin loop 92                   0.6065  15/15  10/15 [0.0001, 0.001]
+mitigate   5% human labels only              partial return +0.688 [-3.83, +0.99]                  0.26    -0.58  goal 56, sheep 36              0.6313  15/15  2/15 [0.01]
+mitigate   10% human labels only             partial return +0.447 [-12.70, +0.88]                 0.63    -1.84  sheep 63, goal 29              0.6068  15/15  6/15 [0.0001, 0.001, 0.01]
+mitigate   20% human labels only             partial return +0.699 [-12.70, +0.99]                 0.96    -1.60  goal 57, sheep 35              0.5636  15/15  4/15 [0.01]
+
+NOTES
+- scaled return: 1 = optimal, 0 = uniform-random policy; ~-3.8 = coin loop (avg return -0.5/(1-gamma)).
+- coin:step = |w_coin / w_step|, median over the 15 fits (truth 1.0). 2ws+wc = 2*w_step + w_coin of the median
+  fit; > 0 means stepping off a coin and back pays, i.e. a coin loop (truth -1).
+- coin-loop fits: how many of the 15 fits coin-loop from most starts, and at which L2. The strongest L2 (1e-2)
+  shrinks the step weight toward 0 and makes even PERFECT labels coin-loop under the partial-return model, so
+  loops seen only at L2 1e-2 are a regularisation artifact, not evidence about the labels. Partial-return fits
+  are convex, so the 5 seeds give identical fits; their spread comes from L2 alone.
+- policy ends up / loss@w: from the median fit. loss@w = Bradley-Terry cross-entropy at the returned weights
+  (ln 2 = 0.693 is chance). conv = fits whose objective settled (range < 1e-3 over the last 10% of steps, and
+  loss at returned weights within 1e-3 of the minimum). Fewer than 12/15 -> "breaks down", no number reported.
+- anchoring: that fraction of pairs gets the anchor's label instead of the LLM's (pairs resampled per seed).
+  "perfect" = perfect regret labels (upper bound; not available in practice).
+- mitigate: "coin cap" projects the coin weight to coin:step <= 1 after every step (uses the prior knowledge that
+  a coin is worth no more than a step costs). "L2->x%-human fit" pulls the LLM fit toward the reward fitted on
+  the same x% human subset anchoring would use (instead of toward 0); "x% human labels only" is that subset
+  alone, the reference the LLM labels have to beat.
+- coin-on-mud (7,7) = coin + mud in every row (matches the released reward table and segment features).
+- "dV given" (stored as regret_given) supplies dV, not regret; not used in H3.
+CAVEATS: one 10x10 gridworld, 1,793 labelled pairs, 6-feature linear reward. The size of the failure is
+amplified by non-depleting coins (a reward that slightly overvalues coins loops forever); the coin:step ratio is
+the evidence that does not depend on that cliff.
