@@ -1,219 +1,251 @@
-# Results notes: which preference model do humans follow?
+# Results notes: which preference model do LLM judges follow, and does it matter?
 
-Model: `P(A ≻ B) = sigmoid(τ·[a·(G_A − G_B) + b·(ΔV_A − ΔV_B)])`, where G is a segment's
-partial return and ΔV = V\*(end) − V\*(start).
-(a,b) = (1,0) partial return, (1,1) regret, (0,1) outcome-only. Only τ·(a,b) is identified.
+Preference model: `P(A ≻ B) = sigmoid(τ·[a·(G_A − G_B) + b·(ΔV_A − ΔV_B)])`, where G is a segment's
+partial return and ΔV = V\*(end) − V\*(start). (a,b) = (1,0) partial return, (1,1) regret,
+(0,1) outcome-only. V\* always comes from `value_iteration` (the repo's `calc_value` is buggy; see the
+last section).
 
-Scripts (in `h1_preference_model/`; run from the repo root, e.g. `python h1_preference_model/fit_human.py`, with `PYTHONPATH` set to the Knox repo; see README):
+Data: Knox et al. (2022) delivery gridworld, 1,793 human-labelled segment pairs.
 
-| script | what it does |
-|---|---|
-| `fit_models.py` | Phase 1: fits the model to synthetic labels on a random MDP and checks that it recovers the model that generated them |
-| `load_human_prefs.py` | Loads the Knox et al. (2022) human labels into (G, ΔV, y) arrays |
-| `fit_human.py` | Phase 2: fits all models to the human labels; prints AIC/BIC, cross-validated cross-entropy, agreement and a bootstrap |
-| `verify_vstar_bug.py` | Shows the V\* bug and its effect (see the last section) |
+**Pair sets:**
+- **discriminating (651):** partial return and regret pick opposite winners. On these pairs regret
+  and outcome-only always agree, so they cannot tell regret from "bigger ΔV".
+- **disc60:** 60 of the 651, sampled with seed 0, used for screens.
+- **separating (253):** regret and outcome-only pick opposite winners. Partial return agrees with
+  regret on all of these.
 
-## Phase 1: recovering known models (MDP_101, 5,000 pairs, true τ = 1)
+**Reporting:** shares are over order-consistent pairs (same non-"equal" answer in both display
+orders), with 95% Wilson intervals. Every judge was run at temperature 0, in both orders.
 
-| true model | true (a,b) | recovered (a,b) | angle error | lowest-AIC fixed model |
-|---|---|---|---|---|
-| partial return | (1, 0) | (1.000, 0.021) | 1.2° | partial return |
-| regret | (1, 1) | (1.000, 0.982) | 0.5° | regret |
-| outcome-only | (0, 1) | (−0.013, 1.000) | 0.8° | outcome-only |
+## Summary
 
-Also passes on MDP_120, and on all 66,908 pairs of MDP_101.
+| hypothesis | verdict | key evidence |
+|---|---|---|
+| H1: judges follow partial return, humans follow regret | **supported** | 651 pairs: regret share 0.02 (Llama-8B) / 0.19 (Qwen-7B) vs humans 0.60; unchanged at 14B–32B |
+| H2: prompting can move judges to regret | **partly** | few-shot examples move gpt-4.1-mini to 0.61 regret, the human rate; instructions and CoT do not (≤ 0.38); given ΔV, judges use ΔV *alone* (Llama 223/224 on separating pairs); given V\*, they partly combine (0.57–0.69 vs humans 0.71) |
+| H3: judge labels give worse rewards and policies | **supported** | learned coin:step 5.95 (Llama) / 59.9 (Qwen) vs truth 1.0; both policies coin-loop forever; human labels give near-optimal policies |
+| H4: the gridworld result transfers to MountainCar | **not supported** | equal-length clips: plain prompt at chance; unequal-length: Qwen does not follow partial return |
 
-## Phase 2: human labels (Knox et al. 2022, DOI 10.18738/T8/S4WTWR)
+## Human baseline (reproduction of Knox et al. 2022)
 
-N = 1793 labels (19.7% ties, kept as soft 0.5 targets), 10×10 delivery task.
-
-| model | k | τ | NLL | ΔAIC | ΔBIC | CE/label | 10-fold CV CE | agreement |
-|---|---|---|---|---|---|---|---|---|
-| random | 0 | – | 1242.8 | 468.1 | 457.1 | 0.693 | 0.693 | 0.500 |
-| partial return | 1 | 0.059 | 1110.9 | 206.2 | 200.7 | 0.620 | 0.620 | 0.605 |
-| **regret** | 1 | 0.234 | 1027.9 | 40.2 | 34.7 | 0.573 | **0.574** | 0.721 |
-| outcome-only | 1 | 0.017 | 1225.4 | 435.2 | 429.7 | 0.683 | 0.684 | 0.636 |
-| free (a,b,τ) | 2 | 0.257 | 1006.8 | 0.0 | 0.0 | 0.561 | 0.562 | 0.735 |
-
-- **Reproduces Knox et al. (2022):** they report 10-fold CV cross-entropy of 0.57 for regret,
-  0.62 for partial return and 0.69 for random; we get 0.574, 0.620 and 0.693.
-- **Regret beats partial return decisively:** ΔNLL = 83 with the same number of parameters, i.e. a
-  likelihood ratio of about e^83.
-- **Free fit:** (a,b) = (1, 0.874). It is 3.9° from regret, 41° from partial return and 49° from
-  outcome-only. Humans weight ΔV slightly less than pure regret does, and the free model beats
-  regret by ΔAIC = 40.
-- **Uncertainty on b/a (1,000 bootstrap refits each; `fit_human.py`):**
-
-  | resampling unit | clusters | b/a 95% CI | fits closest to regret |
-  |---|---|---|---|
-  | individual labels | 1793 | [0.828, 0.910] | 100% |
-  | unique segment pairs | 1147 | [0.827, 0.908] | 100% |
-  | 50 contiguous blocks of ~36 labels (subject proxy) | 50 | [0.804, 0.921] | 100% |
-
-  A true subject-level bootstrap is **not possible with the released data**: the files have no
-  subject IDs (checked all 7 files and `MANIFEST.TXT`). The 50-block scheme only approximates
-  subjects if the label file is ordered by subject, which we cannot verify, so treat it as a rough
-  check. All three intervals exclude both 1 (pure regret) and 0 (partial return), and they differ
-  little, so the conclusion does not depend on the resampling unit.
-- Agreement = fraction of non-tied human labels where the model gives the human's choice
-  probability > 0.5.
-
-### Data caveats
-
-- **Counts:** the dataset's PDF report says 1,812 preferences over 1,245 unique pairs; the
-  downloaded files contain 1,793 labels over about 1,149 unique pairs (by G + start/end states).
-- **Label direction:** the human labels are 0 = first segment preferred and 1 = second, the reverse of
-  the repo's `[1,0]` = first preferred. The loader converts them to y = P(A preferred) = 1 − label.
-- **No actions:** the dataset gives only start/end states per segment, not actions, so G comes from
-  the provided reward features (discounted at γ = 0.999, as in the paper).
-
-## LLM judge at 32B: still partial return, unless given regret
-
-Qwen2.5-32B-Instruct (FP8 weights, vLLM on one Unity GPU, temperature 0) on the 60
-discriminating pairs, where partial return and regret pick opposite winners. Each pair is asked
-in both display orders (120 calls per file). Labels: `data/llm_labels/qwen2.5-32b-fp8_disc60.jsonl`
-(prompt `rewards`) and `data/llm_labels/qwen2.5-32b-fp8_regret_given_disc60.jsonl` (prompt
-`regret_given`, which also states each segment's ΔV). Run with `run_judge_unity.sbatch`
-(`JUDGE=qwen32 QUANT=fp8 TP=1`); numbers from `fit_llm.py`. Gemma-3-27B-it (FP8, same setup,
-`JUDGE=gemma27`) was added as a second ~30B family: `data/llm_labels/gemma-3-27b-fp8_disc60.jsonl`
-and `data/llm_labels/gemma-3-27b-fp8_regret_given_disc60.jsonl`.
-
-Shares are over **order-consistent** pairs (same answer in both orders), excluding pairs judged
-'equal' both ways; 95% Wilson intervals.
-
-| judge | prompt | consistent pairs | agree with partial return | agree with regret | agree with humans |
+| model | k | τ | ΔAIC | 10-fold CV CE | agreement |
 |---|---|---|---|---|---|
-| Qwen2.5-7B | rewards | 34/60 | 29/32 = 0.91 [0.76, 0.97] | 0.09 | 0.38 |
-| Llama-3.1-8B | rewards | 41/60 | 38/38 = 1.00 [0.91, 1.00] | 0.00 | 0.45 |
-| **Qwen2.5-32B** | rewards | **59/60** | **56/57 = 0.98 [0.91, 1.00]** | **0.02** | **0.43** |
-| **Gemma-3-27B** | rewards | **56/60** | **55/56 = 0.98 [0.91, 1.00]** | **0.02** | **0.43** |
-| Qwen2.5-7B | regret_given | 48/60 | 0.00 | 48/48 = 1.00 [0.93, 1.00] | 0.70 |
-| Llama-3.1-8B | regret_given | 58/60 | 0.00 | 58/58 = 1.00 [0.94, 1.00] | 0.61 |
-| **Qwen2.5-32B** | regret_given | **55/60** | **0.00** | **55/55 = 1.00 [0.93, 1.00]** | **0.61** |
-| **Gemma-3-27B** | regret_given | **60/60** | **0.00** | **60/60 = 1.00 [0.94, 1.00]** | **0.61** |
-| humans, same pairs | – | – | 20/51 = 0.39 | 31/51 = 0.61 | – |
+| random | 0 | – | 468.1 | 0.693 | 0.500 |
+| partial return | 1 | 0.059 | 206.2 | 0.620 | 0.605 |
+| **regret** | 1 | 0.234 | 40.2 | **0.574** | 0.721 |
+| outcome-only | 1 | 0.017 | 435.2 | 0.684 | 0.636 |
+| free (a,b,τ) | 2 | 0.257 | 0.0 | 0.562 | 0.735 |
 
-- **Scale does not move the judge toward regret.** With the plain prompt the 32B follows partial
-  return on 56 of 57 consistent pairs. What changes with size is consistency: 59/60 pairs get the
-  same answer in both orders, against 34/60 for the 7B. Gemma-3-27B reproduces this in a second
-  model family (55 of 56 consistent pairs follow partial return; 56/60 consistent).
-- **Given ΔV, every judge follows regret**, at 7B, 8B, 27B and 32B alike. This points to a capability
-  limit (the judges do not compute regret's lookahead themselves) rather than a preference for
-  partial return. Caveat: a judge that simply leans on whatever extra number the prompt supplies
-  would produce the same pattern.
-- **Model fits are not informative on these pairs.** On every discriminating pair, A has the higher
-  partial return and B the lower regret, so `fit_llm.py` cannot separate partial return from
-  anti-regret here (it prints a warning). Use the consistent-pair shares above.
-- **FP8:** the 32B and 27B ran with 8-bit weights; the 7B/8B runs were full precision. Unlikely to explain
-  a 56-to-1 split, but not a like-for-like comparison.
-- The 7B/8B `regret_given` label files are not in git (they came in `llm_labels.zip`).
-- **72B:** dropped. The attempts (4×Quadro RTX 8000 bf16; 2×L40S FP8) hung for
-  4 h in vLLM multi-GPU startup without producing labels; the job script now requires bf16 GPUs,
-  disables vLLM's custom all-reduce and NCCL P2P for multi-GPU runs, and gives up after 45 min.
-  A third (FP8, 4×48 GB) ran out of KV-cache memory at 8192 context. We stopped there and used
-  ~30B judges from two families instead.
-- **Mistral-Small-3.2-24B** was also tried but vLLM failed to load it (the shared snapshot lacks
-  `preprocessor_config.json`); not needed once Gemma finished.
+- **Matches the paper** (CV CE 0.57 / 0.62 / 0.69).
+- **Regret beats partial return** by ΔNLL = 83 with the same number of parameters.
+- **Free fit:** b/a = 0.874, 95% CI [0.83, 0.91] for both label- and pair-level bootstraps.
+- **Synthetic check (Phase 1):** `fit_models.py` recovers each generating model to within 1.2° on
+  MDP_101.
+- **Data caveats:** 1,793 labels, not the 1,812 in the dataset report. Labels are flipped to
+  y = P(first preferred). There are no subject IDs, so no subject-level bootstrap is possible.
 
-## Separating pairs and few-shot steering: GPT-4.1-mini (stand-in while Unity is down)
+## H1: LLM judges follow partial return; humans follow regret. Supported.
 
-Unity was offline 13–18 Dec 2026 (chiller failure), so the planned Qwen-32B / Gemma-27B and
-Qwen-7B / Llama-8B runs are queued there. These runs use **gpt-4.1-mini** through the OpenAI API
-(temperature 0, both orders, `query_llm.py`; labels `data/llm_labels/gpt-4.1-mini_*.jsonl`).
-Its size is not published, so it is not on the scale figure. Numbers from `summarize_labels.py`;
-order-consistent decisive pairs, 95% Wilson intervals.
+**All 651 discriminating pairs** (`rewards` prompt; orders-averaged column and the human subsets from
+`h1_preference_model/selection_check.py`, fits from `h1_preference_model/fit_llm.py`):
 
-**Capability test, 253 separating pairs** (regret G + ΔV and "bigger ΔV alone" pick opposite
-winners; partial return always sides with regret here):
-
-| judge, prompt | agree with regret | agree with bigger ΔV | regret, pairs where a clip ends the game | regret, ordinary pairs |
-|---|---|---|---|---|
-| gpt-4.1-mini, regret_given | 86/202 = 0.43 [0.36, 0.49] | 0.57 | 83/100 = 0.83 | **3/102 = 0.03** |
-| gpt-4.1-mini, vstar | 143/188 = 0.76 [0.69, 0.82] | 0.24 | 111/114 = 0.97 | 32/74 = 0.43 |
-| Qwen2.5-7B, regret_given | 15/142 = 0.11 | 0.89 | 15/50 = 0.30 | 0/92 = 0.00 |
-| Llama-3.1-8B, regret_given | 1/224 = 0.00 | 1.00 | 1/112 = 0.01 | 0/112 = 0.00 |
-
-- **Given ΔV, the judges pick the bigger ΔV instead of combining it with the points.** On ordinary
-  pairs (no ±50 event) gpt-4.1-mini sides with bigger ΔV 97% of the time, like the 7B/8B models.
-  Its regret matches come from pairs where a +50/−50 is visible, which the points alone settle.
-- Raw responses agree: typical reasoning is "a smaller negative change in optimal value is better".
-  Only with `vstar` do some responses add points to V*(end) (e.g. "−4 + 36.48 = 32.48"), and
-  ordinary-pair regret agreement is still only 0.43.
-- So the disc60 `regret_given` result (regret 1.00 at every size) reflects a bigger-ΔV shortcut,
-  not combining: on those pairs bigger ΔV and regret pick the same winner.
-
-**Few-shot steering, 60 discriminating pairs** (`--prompt_variant fewshot`: three worked examples
-answered by regret, words only, none from the test pairs; one is a control where more points
-and the better ending agree):
-
-| gpt-4.1-mini prompt | consistent | agree with regret | agree with humans |
+| judge | consistent | regret share, consistent pairs | regret share, all pairs (orders averaged) |
 |---|---|---|---|
-| rewards | 59/60 | 0/59 = 0.00 [0.00, 0.06] | 0.40 |
-| cot | 60/60 | 0/60 = 0.00 [0.00, 0.06] | 0.39 |
-| rubric | 40/60 | 14/39 = 0.36 [0.23, 0.52] | 0.53 |
-| **fewshot** | 51/60 | **31/51 = 0.61 [0.47, 0.73]** | **0.71** |
-| humans, same pairs | – | 31/51 = 0.61 | – |
+| Llama-3.1-8B | 406 | 0.02 | 0.17 |
+| Qwen2.5-7B | 368 | 0.19 | 0.32 |
+| humans | 565 | 0.60 | – |
 
-- Few-shot is the only prompt that moves the judge substantially toward regret, to the human rate.
-- Caveat: on discriminating pairs regret and outcome-only (bigger ΔV) always agree, and the
-  examples teach "ends closer to the goal", so this shows the criterion can be steered, not that
-  the judge computes regret.
+- **Model fits on all 1,793 pairs:** partial return wins for both judges (ΔAIC 176 and 111);
+  regret wins for humans (166).
+- **Report both columns.** Dropping order-inconsistent pairs makes H1 look stronger. Humans on each
+  judge's own consistent subset stay at 0.595 (Llama's) and 0.590 (Qwen's).
 
-**Pending on Unity (jobs queued):** Qwen-32B and Gemma-27B on separating pairs (`regret_given`,
-`vstar`); Qwen-7B and Llama-8B with `fewshot` plus same-backend `rewards` / `cot` / `rubric`.
+**Scale (disc60, `rewards` prompt):**
 
-**Scale figure:** `h1_preference_model/figures/scale_trend.pdf` (`h1_preference_model/plot_scale_trend.py`), partial-return agreement on
-the discriminating pairs at 7B, 8B, 14B, 27B and 32B against humans (0.39, 20/51). The 7B value is
-29/32 = 0.91 (order-consistent, `rewards` prompt); 0.81 is the 7B's `rubric` result.
+| judge | consistent | agree with partial return | agree with humans |
+|---|---|---|---|
+| Qwen2.5-7B | 32/60 | 29/32 = 0.91 [0.76, 0.97] | 0.38 |
+| Llama-3.1-8B | 38/60 | 38/38 = 1.00 [0.91, 1.00] | 0.45 |
+| Qwen2.5-14B | 56/60 | 55/56 = 0.98 | – |
+| Gemma-3-27B (FP8) | 56/60 | 55/56 = 0.98 [0.91, 1.00] | 0.43 |
+| Qwen2.5-32B (FP8) | 59/60 | 56/57 = 0.98 [0.91, 1.00] | 0.43 |
+| gpt-4.1-mini (API) | 59/60 | 59/59 regret 0.00 [0.00, 0.06] | 0.40 |
+| humans, same pairs | – | 20/51 = 0.39 | – |
 
-## Bug in the repo's V\* (`calc_value`): how to verify it
+- **Scale doesn't change the preference model,** only how consistent the answers are
+  (59/60 at 32B vs 32/60 at 7B).
+- **72B was dropped:** vLLM multi-GPU startup failures on Unity. The ~30B runs used
+  `run_judge_unity.sbatch`.
+- **Figure:** `h1_preference_model/figures/scale_trend.pdf` (`h1_preference_model/plot_scale_trend.py`).
 
-**What the buggy code does.** `learn_successor_feature_iter` in
-`learn_advantage/algorithms/rl_algos.py` (lines 85–86) computes successor features ψ under the
-optimal policy. When a transition ends the episode (`done=True`), it sets that transition's
-contribution to zero:
+## H2: can prompting steer judges toward regret? Partly: worked examples yes, instructions no.
 
-```python
-else:                                          # transition enters a terminal state
-    psi_sas = np.zeros(env.feature_size)       # drops phi; should be  prob * phi
-    psi_q = np.zeros(env.feature_size)         # drops phi; should be  phi
-```
+**disc60 (regret share = outcome-only share here):**
 
-`calc_value` (`learn_advantage/env/generate_random_policies.py:114`) returns V\*(s) = ψ(s)·w, so it
-misses the reward collected *on entering* a terminal state: +50 for the goal in the human-study
-task. `get_gt_regret` (`learn_advantage/utils/utils.py`) uses `calc_value`, and so does
-`generate_synthetic_prefs(preference_model="regret")`. By contrast, `value_iteration`
-(`rl_algos.py:356`, `Q = reward` when `done`) keeps that reward and gives the correct V\*.
+| prompt | Llama-3.1-8B regret | Qwen2.5-7B regret | flip rate (L / Q) |
+|---|---|---|---|
+| rewards (original) | 0/38 = 0.00 | 3/32 = 0.09 | 0.32 / 0.43 |
+| neutral | 5/22 = 0.23 | 2/31 = 0.07 | 0.57 / 0.47 |
+| chain-of-thought | 0/47 = 0.00 | 1/41 = 0.02 | 0.17 / 0.22 |
+| decision-quality rubric | 13/34 = 0.38 [0.24, 0.55] | 8/41 = 0.20 | 0.43 / 0.32 |
+| V\* given | 33/56 = 0.59 | 32/44 = 0.73 | 0.07 / 0.27 |
+| ΔV given (`regret_given`) | 58/58 = 1.00 | 48/48 = 1.00 | 0.03 / 0.20 |
+| humans | 31/51 = 0.61 | | |
 
-**Our fix.** We do not modify repo code. Our scripts take V\* from `value_iteration`
-(`fit_models.compute_value_table`), which gives V\*(terminal) = 0.
+**gpt-4.1-mini (API) on disc60:**
+- rewards 0.00, CoT 0.00, rubric 0.36
+- **few-shot (three worked regret examples): 31/51 = 0.61 [0.47, 0.73]**, the human rate.
+- So partial steering works.
+- **Caveat:** on discriminating pairs regret and bigger-ΔV agree, so this shows the criterion can be
+  steered, not that the judge computes regret.
+- **Pending:** the same few-shot runs for Qwen-7B / Llama-8B (queued on Unity).
 
-**Verify it yourself:** `python h1_preference_model/verify_vstar_bug.py` (needs `data/human_prefs/`). Expected output:
+**Capability test, 253 separating pairs** (does the judge *combine* points with value?
+`h1_preference_model/separation.py`):
 
-```
-1. max |V_value_iteration - V_calc_value| on non-terminal cells: 50.00   (goal reward = 50)
+| judge, prompt | follows G + ΔV (regret) | follows bigger ΔV alone | flip rate |
+|---|---|---|---|
+| Llama-3.1-8B, ΔV given | 1/224 = 0.00 | **223/224 = 1.00** | 0.08 |
+| Qwen2.5-7B, ΔV given | 15/142 = 0.11 | **127/142 = 0.89** | 0.40 |
+| gpt-4.1-mini, ΔV given | 86/202 = 0.43 (ordinary pairs 3/102 = 0.03) | 0.57 | – |
+| Llama-3.1-8B, V\* given | 151/218 = 0.69 [0.63, 0.75] | 0.31 | 0.11 |
+| Qwen2.5-7B, V\* given | 88/155 = 0.57 [0.49, 0.64] | 0.43 | 0.36 |
+| Qwen2.5-14B, V\* given (60 pairs) | 29/42 = 0.69 [0.54, 0.81] | 0.31 | – |
+| Qwen2.5-14B, ΔV given (60 pairs) | 1/56 = 0.02 | 55/56 | – |
+| gpt-4.1-mini, V\* given | 143/188 = 0.76 [0.69, 0.82] (ordinary pairs 0.43) | 0.24 | – |
+| humans | 153/216 = 0.71 [0.64, 0.76] | 0.29 | – |
 
-V* source                  max(G+dV)  #segs G+dV>1  regret 10-fold CV CE
-value_iteration (fixed)         0.15             0           0.574 ±0.021
-calc_value (buggy)             50.00           464           0.600 ±0.026
-```
+- **Ordinary pairs** = pairs where neither clip reaches the goal or sheep: the cases that actually
+  require combining reward and value. Among order-consistent separating pairs, gpt-4.1-mini follows
+  G + ΔV on 83/100 (ΔV given) and 111/114 (V\* given) pairs where a clip ends the game, but only
+  3/102 and 32/74 on ordinary pairs.
+- **"ΔV given" supplies ΔV, not regret** (by design, never G + ΔV). Its 1.00 on disc60 is a
+  bigger-ΔV shortcut: on the separating pairs the judges follow ΔV alone and almost never add
+  points to it. No 7B/8B/14B response combined the two numerically.
+- **Given V\*, judges reach 0.57–0.76 G + ΔV.** But matches cluster on pairs where a ±50 event
+  settles the answer. So judges can *use* a supplied value; they don't compute regret's lookahead
+  themselves.
 
-How to read it:
-1. V from `calc_value` is too low by up to the goal reward (50) at every non-terminal cell.
-2. G + ΔV equals −regret, so it can never be positive. With the buggy V, all 464 segments that
-   enter the goal get G + ΔV ≈ +46 to +50, which is impossible. With the fix the max is 0.15, which
-   is slack from the γ = 0.999 discounted features.
-3. Regret-model 10-fold CV cross-entropy on the human labels is **0.600 with the buggy V vs 0.574
-   fixed**, using the same folds and seed as `fit_human.py`. The paper reports 0.57, so its
-   published human analysis matches the *fixed* V\*; the bug is in this repo's code path.
-   (An earlier draft quoted 0.598, which was the in-sample value, not CV.)
+## H3: do judge labels give worse rewards and policies? Supported.
 
-**Scope.** It affects any MDP with a nonzero goal reward: MDP_101 shows an offset of 0.00 (goal
-reward 0) and MDP_120 shows 50.00 (both print this from `fit_models.py --mdp N`).
+**Canonical pipeline:** `h3_reward_learning/h3_full_vi.py` → `h3_reward_learning/h3_canonical.txt`.
+- **Planning:** exact policy iteration on the rebuilt gridworld, checked against the released
+  reward table and V\*.
+- **Fitting:** 6 reward weights fitted by Bradley-Terry under the partial-return or regret model.
+- **Cells:** 15 fits each (5 seeds × L2 ∈ {1e-4, 1e-3, 1e-2}), 2,000 Adam steps; median reported.
+- **Metrics:**
+  - **scaled return** under the true reward (1 = optimal, 0 = uniform random);
+  - **coin:step** = |w_coin / w_step| (truth 1.0);
+  - where the policy ends up from all 92 start cells;
+  - convergence. Cells with fewer than 12/15 converged fits are reported as **"breaks down"**.
 
-**Proposed one-line repo fix (tested, not applied).** Replacing those two lines with
-`psi_sas = prob * phi` and `psi_q = phi` brings the successor-feature V within 0.5 of
-`value_iteration` everywhere on the delivery task, down from 50. The remaining ≤0.5 is in cells
-next to the mud-coin cell (7,7), where the policy splits 50/50 between tied actions. Not
-investigated further. A possibly related quirk: in `GridWorldEnv.get_reward_feature` the
-`MUD_COIN` case appears twice, so the first copy (`pass`) always wins.
+| labels | fitted as partial return | fitted as regret |
+|---|---|---|
+| perfect regret | 0.993, coin:step 0.85, goal 92/92 | **1.000**, 0.80, goal 92/92 |
+| perfect partial return | 0.771, 1.56, goal 65 / sheep 27 | breaks down (0/15 converged) |
+| human | 0.716, 0.56, goal 59 / sheep 33 | **0.999**, 0.93, goal 92/92 |
+| Llama-3.1-8B | **−3.83, coin:step 6.12, coin loop 92/92** | breaks down (0/15) |
+| Qwen2.5-7B | **−3.83, coin:step 21.5, coin loop 92/92** | breaks down (0/15) |
+
+**Headline evidence: learned coin:step, unregularised partial-return fit.**
+
+| labels | coin:step |
+|---|---|
+| Llama | **5.95** |
+| Qwen | **59.9** |
+| perfect partial return | 1.56 |
+| human | 0.43 |
+| perfect regret | 0.59 |
+| truth | 1.0 |
+
+- **Coins never deplete,** so a policy loops on one whenever 2·w_step + w_coin > 0 (step off and
+  back on). The truth gives −1.
+- **Only the LLM-label rewards pass that test,** at every L2 strength. Every one of their 15 fits
+  coin-loops from all 92 start cells, scoring a fixed ≈ −3.8.
+- **Perfect partial-return labels don't loop,** so the failure comes from distortions in the LLM
+  labels, not from the partial-return learner.
+- **Qwen's labels also make time nearly free** (|w_step| ≈ 0.01–0.04).
+- **Mismatch cost is lopsided:**
+  - regret-like labels fitted as partial return lose a little (human 0.999 → 0.716);
+  - partial-return-like labels fitted as regret break down (the fit oscillates between policies).
+- **L2 = 1e-2 is a regularisation artifact:** it makes even perfect labels coin-loop (5/15 fits
+  in those rows). The table's "coin-loop fits [at L2]" column shows which strengths loop.
+
+**Mitigation (partial-return model):**
+
+| method | Llama-3.1-8B | Qwen2.5-7B |
+|---|---|---|
+| replace 5 / 10 / 20% of labels with human labels | still coin-loops; coin:step 6.0 → 5.4 → 3.8 | still coin-loops; 11.7 → 7.5 → 4.0 |
+| replace **50%** with human labels | 0.789 (goal 67, sheep 25) | 0.829 (goal 72, sheep 20) |
+| replace with perfect regret labels (upper bound) | still loops at 50% | still loops at 50% |
+| L2 toward a reward fitted on 5–20% human labels | still loops | still loops |
+| **cap coin at the step cost (coin:step ≤ 1)** | **0.989, goal 92/92** | **breaks down**: wanders (step cost ≈ 0) |
+
+- **No small-data fix works for both judges.** Anchoring needs about half the labels to be human.
+- **The coin cap fixes Llama completely.** It uses prior knowledge that a coin is worth at most a
+  step.
+- **For Qwen the cap exposes its second distortion,** the missing time cost.
+
+**H3 caveats:**
+- One 10×10 gridworld, 1,793 pairs, linear 6-feature reward.
+- Coins that never deplete magnify the failure. Coin:step is the evidence that doesn't depend on
+  that.
+- **Superseded and removed in the reorg:** earlier H3 versions (the repo-trainer v2 script, and
+  Anjali's 69-policy and original full-VI scripts with their output and report tables). Git history
+  keeps them.
+
+## H4: does it transfer to MountainCar? No.
+
+**Setup** (`h4_mountaincar/H4_SUMMARY.md`): discretised MountainCar, exact V\*, and no human labels,
+so judges are scored against ground-truth regret.
+
+**Equal-length clips** (partial return is tied on every pair, so this only tests finding the
+regret winner):
+- **Plain prompt, 1/2 labels:** at chance. Llama 0.54, Qwen 0.49.
+- **V\* shown:** above chance. Llama 0.74 [0.63, 0.83], Qwen 0.65 [0.56, 0.74].
+- **CoT:** no help on its own (Qwen 0.51); CoT + V\* reaches 0.73.
+- **Labels matter:** with A/B labels Llama answered "A" 93–94% of the time; switching to 1/2 labels
+  raised its consistent pairs from 21 to 112 of 150.
+
+**Unequal-length clips** (4 vs 12 steps):
+- Qwen does **not** follow partial return: it picks the regret winner on 0.70 of discriminating
+  pairs.
+- With V\* shown it follows the V\* change alone (0.96 discriminating, 0.24 control).
+- Llama was too inconsistent to use (3–14 of 60 consistent pairs).
+- Length and regret are linked by construction here.
+
+**Reading:** the gridworld partial-return behaviour seems to depend on visible per-step rewards
+to add up. Which preference model a judge follows depends on what it can compute.
+
+## Known issues and naming
+
+- **`regret_given` = "ΔV given".** The flag and file names keep `regret_given` so existing files
+  load. Results are displayed as "dV given" / "ΔV given".
+- **Coin on mud, cell (7,7):**
+  - The released reward table and segment features treat it as coin + mud (−1), and the canonical
+    H3 does too (asserted).
+  - The repo's `GridWorldEnv.get_reward_feature` has a duplicate `elif Entity.MUD_COIN` that gives
+    it zero features. Only code that calls the repo env is affected (v2 H3, now superseded).
+- **V\* bug in the repo's `calc_value`.** `learn_successor_feature_iter` (`rl_algos.py` lines
+  85–86) zeroes the feature contribution of transitions into terminal states. So V\* misses the
+  +50 goal reward:
+  - `verify_vstar_bug.py` shows max |V_vi − V_calc| = 50.00;
+  - 464 segments get the impossible G + ΔV ≈ +50;
+  - regret CV CE is 0.600 with the bug vs 0.574 fixed.
+  - We use `value_iteration` throughout and do not modify repo code. The tested one-line fix is
+    `psi_sas = prob * phi`, `psi_q = phi`.
+
+**Reproducing:** run from the repo root, with `PYTHONPATH` pointing at the Knox repo (see README).
+
+    python h1_preference_model/fit_human.py                    # human baseline
+    python h1_preference_model/verify_vstar_bug.py             # V* bug
+    python h1_preference_model/compare_prompts.py              # H2 prompt table (disc60)
+    python h1_preference_model/summarize_labels.py FILE...     # per-file agreement shares
+    python h1_preference_model/fit_llm.py FILE                 # model fits to LLM labels
+    python h1_preference_model/selection_check.py DATA_DIR     # H1 all-651, orders averaged
+    python h1_preference_model/separation.py DATA_DIR          # H2 separating-pair capability test
+    python h3_reward_learning/h3_full_vi.py DATA_DIR --out FILE    # H3 (reproduces h3_canonical.txt)
+    cd h4_mountaincar && python h4_table.py                    # H4 (scripts read files from their own folder)
+
+- `DATA_DIR` holds `b/human_prefs/` and `a/llm_labels/` (the layout `common.py` expects).
+- Judges on Unity: `run_judge_unity.sbatch`.
