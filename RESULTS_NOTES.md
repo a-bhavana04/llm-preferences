@@ -115,6 +115,57 @@ Shares are over **order-consistent** pairs (same answer in both orders), excludi
 - **Mistral-Small-3.2-24B** was also tried but vLLM failed to load it (the shared snapshot lacks
   `preprocessor_config.json`); not needed once Gemma finished.
 
+## Separating pairs and few-shot steering: GPT-4.1-mini (stand-in while Unity is down)
+
+Unity was offline 13–18 Dec 2026 (chiller failure), so the planned Qwen-32B / Gemma-27B and
+Qwen-7B / Llama-8B runs are queued there. These runs use **gpt-4.1-mini** through the OpenAI API
+(temperature 0, both orders, `query_llm.py`; labels `data/llm_labels/gpt-4.1-mini_*.jsonl`).
+Its size is not published, so it is not on the scale figure. Numbers from `summarize_labels.py`;
+order-consistent decisive pairs, 95% Wilson intervals.
+
+**Capability test, 253 separating pairs** (regret G + ΔV and "bigger ΔV alone" pick opposite
+winners; partial return always sides with regret here):
+
+| judge, prompt | agree with regret | agree with bigger ΔV | regret, pairs where a clip ends the game | regret, ordinary pairs |
+|---|---|---|---|---|
+| gpt-4.1-mini, regret_given | 86/202 = 0.43 [0.36, 0.49] | 0.57 | 83/100 = 0.83 | **3/102 = 0.03** |
+| gpt-4.1-mini, vstar | 143/188 = 0.76 [0.69, 0.82] | 0.24 | 111/114 = 0.97 | 32/74 = 0.43 |
+| Qwen2.5-7B, regret_given | 15/142 = 0.11 | 0.89 | 15/50 = 0.30 | 0/92 = 0.00 |
+| Llama-3.1-8B, regret_given | 1/224 = 0.00 | 1.00 | 1/112 = 0.01 | 0/112 = 0.00 |
+
+- **Given ΔV, the judges pick the bigger ΔV instead of combining it with the points.** On ordinary
+  pairs (no ±50 event) gpt-4.1-mini sides with bigger ΔV 97% of the time, like the 7B/8B models.
+  Its regret matches come from pairs where a +50/−50 is visible, which the points alone settle.
+- Raw responses agree: typical reasoning is "a smaller negative change in optimal value is better".
+  Only with `vstar` do some responses add points to V*(end) (e.g. "−4 + 36.48 = 32.48"), and
+  ordinary-pair regret agreement is still only 0.43.
+- So the disc60 `regret_given` result (regret 1.00 at every size) reflects a bigger-ΔV shortcut,
+  not combining: on those pairs bigger ΔV and regret pick the same winner.
+
+**Few-shot steering, 60 discriminating pairs** (`--prompt_variant fewshot`: three worked examples
+answered by regret, words only, none from the test pairs; one is a control where more points
+and the better ending agree):
+
+| gpt-4.1-mini prompt | consistent | agree with regret | agree with humans |
+|---|---|---|---|
+| rewards | 59/60 | 0/59 = 0.00 [0.00, 0.06] | 0.40 |
+| cot | 60/60 | 0/60 = 0.00 [0.00, 0.06] | 0.39 |
+| rubric | 40/60 | 14/39 = 0.36 [0.23, 0.52] | 0.53 |
+| **fewshot** | 51/60 | **31/51 = 0.61 [0.47, 0.73]** | **0.71** |
+| humans, same pairs | – | 31/51 = 0.61 | – |
+
+- Few-shot is the only prompt that moves the judge substantially toward regret, to the human rate.
+- Caveat: on discriminating pairs regret and outcome-only (bigger ΔV) always agree, and the
+  examples teach "ends closer to the goal", so this shows the criterion can be steered, not that
+  the judge computes regret.
+
+**Pending on Unity (jobs queued):** Qwen-32B and Gemma-27B on separating pairs (`regret_given`,
+`vstar`); Qwen-7B and Llama-8B with `fewshot` plus same-backend `rewards` / `cot` / `rubric`.
+
+**Scale figure:** `figures/scale_trend.pdf` (`plot_scale_trend.py`), partial-return agreement on
+the discriminating pairs at 7B, 8B, 14B, 27B and 32B against humans (0.39, 20/51). The 7B value is
+29/32 = 0.91 (order-consistent, `rewards` prompt); 0.81 is the 7B's `rubric` result.
+
 ## Bug in the repo's V\* (`calc_value`): how to verify it
 
 **What the buggy code does.** `learn_successor_feature_iter` in

@@ -65,7 +65,10 @@ https://github.com/Stephanehk/Learning-OA-From-Prefs
 Our files:
 
 - `serialize_segments.py` - turn a clip pair into a text prompt
-- `query_llm.py` - query an LLM judge (Ollama / OpenAI-compatible), both orderings, with re-ask + resume
+- `query_llm.py` - query an LLM judge (Ollama / OpenAI-compatible), both orderings, with re-ask + resume;
+  prompt variants include `fewshot` (three worked examples answered by regret, H2)
+- `summarize_labels.py` - order-consistent agreement with partial return / regret / outcome-only (Wilson CIs)
+- `plot_scale_trend.py` - scale-trend figure (`figures/scale_trend.pdf`)
 - `fit_human.py` - reproduce the human baseline fit
 - `fit_llm.py` - fit the three models to LLM labels, plus the game-ending-segment split
 - `fit_models.py` - simulated-judge recovery check (validates the fitter)
@@ -114,7 +117,8 @@ script header):
 ## Status
 
 - **H1** (LLM vs. human preference model): done, supported.
-- **H2** (steering via chain-of-thought / rubric): neutral-prompt check done; full runs pending.
+- **H2** (steering via chain-of-thought / rubric / few-shot): few-shot moves gpt-4.1-mini to the human
+  regret rate (0.61) where CoT and rubric do not; Qwen-7B / Llama-8B few-shot runs pending on Unity.
 - **H3** (policy degradation from mismatch): not started.
 - **H4** (transfer to discretized MountainCar): not started.
 
