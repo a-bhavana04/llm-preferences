@@ -37,11 +37,14 @@ import argparse
 import json
 import os
 import re
+import sys
 import time
 import urllib.request
 
 import numpy as np
 
+# helpers live in h1_preference_model/ (a flat copy, as on Unity, also works)
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "h1_preference_model"))
 from load_human_prefs import load_delivery_env, load_human_prefs, HUMAN_DIR
 from serialize_segments import serialize_pair
 

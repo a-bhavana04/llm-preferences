@@ -20,7 +20,7 @@ This script prints, for the human-study delivery MDP:
   3. 10-fold CV cross-entropy of the regret model under each V
      (same folds/seed as fit_human.py)
 
-Run from the repo root:   venv/bin/python verify_vstar_bug.py
+Run from the repo root:   venv/bin/python h1_preference_model/verify_vstar_bug.py
 """
 
 import numpy as np

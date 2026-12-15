@@ -22,7 +22,7 @@ Ties (human label 0.5) are kept as soft targets: they add
 0.5*log P(A) + 0.5*log P(B) to the log-likelihood.
 
 Run from the repo root:
-    venv/bin/python fit_human.py
+    venv/bin/python h1_preference_model/fit_human.py
 """
 
 import numpy as np

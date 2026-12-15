@@ -11,9 +11,9 @@ including answer <-> "equal"; same definition as query_llm.py). The humans on th
 same pairs are added as a baseline row.
 
 Run from the repo root (default = the 60-pair discriminating screen, seed 0):
-    venv/bin/python compare_prompts.py
-    venv/bin/python compare_prompts.py data/llm_labels/llama3.1-8b_*disc60.jsonl
-    venv/bin/python compare_prompts.py data/llm_labels/*_{vstar,regret_given}_sep_full.jsonl
+    venv/bin/python h1_preference_model/compare_prompts.py
+    venv/bin/python h1_preference_model/compare_prompts.py data/llm_labels/llama3.1-8b_*disc60.jsonl
+    venv/bin/python h1_preference_model/compare_prompts.py data/llm_labels/*_{vstar,regret_given}_sep_full.jsonl
 """
 
 import argparse

@@ -8,7 +8,7 @@ standard ("rewards") prompt. Error bars: 95% Wilson intervals. Dashed line: huma
 same pairs (share of human labels matching partial return; band = Wilson interval).
 Every number is recomputed from the label files.
 
-    venv/bin/python plot_scale_trend.py            # writes figures/scale_trend.pdf (+ .png)
+    venv/bin/python h1_preference_model/plot_scale_trend.py            # writes h1_preference_model/figures/scale_trend.pdf (+ .png)
 """
 
 import argparse
@@ -46,7 +46,7 @@ def wilson(k, n, z=1.96):
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--labels_dir", default="data/llm_labels")
-    ap.add_argument("--out", default="figures/scale_trend.pdf")
+    ap.add_argument("--out", default=os.path.join(os.path.dirname(os.path.abspath(__file__)), "figures", "scale_trend.pdf"))
     args = ap.parse_args()
 
     d = load_human_prefs()

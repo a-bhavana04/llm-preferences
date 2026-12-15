@@ -20,7 +20,7 @@ Notes on the data (checked by running this file):
     We convert to y = P(A preferred) = 1 - pref.
 
 Run from the repo root to print a summary:
-    venv/bin/python load_human_prefs.py
+    venv/bin/python h1_preference_model/load_human_prefs.py
 """
 
 import pickle

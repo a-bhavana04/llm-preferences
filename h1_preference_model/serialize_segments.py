@@ -19,8 +19,8 @@ We pick a canonical one (fewest bumps, then a fixed action order) and report
 how many candidates there were.
 
 Run from the repo root to print example serializations:
-    venv/bin/python serialize_segments.py            # 3 default examples
-    venv/bin/python serialize_segments.py 0 17 42    # specific pair indices
+    venv/bin/python h1_preference_model/serialize_segments.py            # 3 default examples
+    venv/bin/python h1_preference_model/serialize_segments.py 0 17 42    # specific pair indices
 """
 
 import itertools

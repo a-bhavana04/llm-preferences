@@ -21,8 +21,8 @@ Two reports per label file:
      pairs are printed alongside for comparison.
 
 Run from the repo root:
-    venv/bin/python fit_llm.py data/llm_labels/llama3.1-8b_discall.jsonl
-    venv/bin/python fit_llm.py data/llm_labels/*_disc60.jsonl --n_boot 200
+    venv/bin/python h1_preference_model/fit_llm.py data/llm_labels/llama3.1-8b_discall.jsonl
+    venv/bin/python h1_preference_model/fit_llm.py data/llm_labels/*_disc60.jsonl --n_boot 200
 """
 
 import argparse

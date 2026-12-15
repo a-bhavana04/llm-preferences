@@ -11,8 +11,8 @@ model's noiseless winner:
 On the separating pairs regret and outcome_only pick opposite winners (and partial return
 always sides with regret), so regret vs outcome_only is the capability read-out there.
 
-    venv/bin/python summarize_labels.py data/llm_labels/gpt-4.1-mini_*.jsonl
-    venv/bin/python summarize_labels.py FILE --show 3    # also print 3 raw responses
+    venv/bin/python h1_preference_model/summarize_labels.py data/llm_labels/gpt-4.1-mini_*.jsonl
+    venv/bin/python h1_preference_model/summarize_labels.py FILE --show 3    # also print 3 raw responses
 """
 
 import argparse

@@ -4,7 +4,7 @@ Model: `P(A ≻ B) = sigmoid(τ·[a·(G_A − G_B) + b·(ΔV_A − ΔV_B)])`, wh
 partial return and ΔV = V\*(end) − V\*(start).
 (a,b) = (1,0) partial return, (1,1) regret, (0,1) outcome-only. Only τ·(a,b) is identified.
 
-Scripts (run from the repo root with `venv/bin/python`):
+Scripts (in `h1_preference_model/`; run from the repo root, e.g. `python h1_preference_model/fit_human.py`, with `PYTHONPATH` set to the Knox repo; see README):
 
 | script | what it does |
 |---|---|
@@ -73,7 +73,7 @@ Qwen2.5-32B-Instruct (FP8 weights, vLLM on one Unity GPU, temperature 0) on the 
 discriminating pairs, where partial return and regret pick opposite winners. Each pair is asked
 in both display orders (120 calls per file). Labels: `data/llm_labels/qwen2.5-32b-fp8_disc60.jsonl`
 (prompt `rewards`) and `data/llm_labels/qwen2.5-32b-fp8_regret_given_disc60.jsonl` (prompt
-`regret_given`, which also states each segment's ΔV). Run with `run_72b_unity.sbatch`
+`regret_given`, which also states each segment's ΔV). Run with `run_judge_unity.sbatch`
 (`JUDGE=qwen32 QUANT=fp8 TP=1`); numbers from `fit_llm.py`. Gemma-3-27B-it (FP8, same setup,
 `JUDGE=gemma27`) was added as a second ~30B family: `data/llm_labels/gemma-3-27b-fp8_disc60.jsonl`
 and `data/llm_labels/gemma-3-27b-fp8_regret_given_disc60.jsonl`.
@@ -162,7 +162,7 @@ and the better ending agree):
 **Pending on Unity (jobs queued):** Qwen-32B and Gemma-27B on separating pairs (`regret_given`,
 `vstar`); Qwen-7B and Llama-8B with `fewshot` plus same-backend `rewards` / `cot` / `rubric`.
 
-**Scale figure:** `figures/scale_trend.pdf` (`plot_scale_trend.py`), partial-return agreement on
+**Scale figure:** `h1_preference_model/figures/scale_trend.pdf` (`h1_preference_model/plot_scale_trend.py`), partial-return agreement on
 the discriminating pairs at 7B, 8B, 14B, 27B and 32B against humans (0.39, 20/51). The 7B value is
 29/32 = 0.91 (order-consistent, `rewards` prompt); 0.81 is the 7B's `rubric` result.
 
@@ -188,7 +188,7 @@ task. `get_gt_regret` (`learn_advantage/utils/utils.py`) uses `calc_value`, and 
 **Our fix.** We do not modify repo code. Our scripts take V\* from `value_iteration`
 (`fit_models.compute_value_table`), which gives V\*(terminal) = 0.
 
-**Verify it yourself:** `venv/bin/python verify_vstar_bug.py` (needs `data/human_prefs/`). Expected output:
+**Verify it yourself:** `python h1_preference_model/verify_vstar_bug.py` (needs `data/human_prefs/`). Expected output:
 
 ```
 1. max |V_value_iteration - V_calc_value| on non-terminal cells: 50.00   (goal reward = 50)

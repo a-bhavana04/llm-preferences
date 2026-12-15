@@ -1,6 +1,7 @@
 """H3 (canonical): do LLM-judge labels give worse reward functions and policies than human labels,
 and does anchoring with a few human labels fix it?
-Usage: python h3_full_vi.py DATA_DIR [--out results/h3_canonical.txt] [--noise_control]
+Usage (from the repo root): python h3_reward_learning/h3_full_vi.py DATA_DIR [--out FILE] [--noise_control]
+(default --out h3_reward_learning/h3_canonical.txt; refuses to overwrite)
 DATA_DIR holds b/human_prefs/ and a/llm_labels/ (see common.py).
 
 Pipeline (Anjali's full-VI version, extended):
@@ -241,7 +242,7 @@ def row(block, name, model, c):
             f"{len(c['loops'])}/{c['n']}" + (f" [{', '.join(f'{l:g}' for l in sorted(set(c['loops'])))}]" if c["loops"] else ""))
 
 if __name__ == "__main__":
-    out = sys.argv[sys.argv.index("--out") + 1] if "--out" in sys.argv else "results/h3_canonical.txt"
+    out = sys.argv[sys.argv.index("--out") + 1] if "--out" in sys.argv else os.path.join(os.path.dirname(os.path.abspath(__file__)), "h3_canonical.txt")
     if os.path.exists(out): sys.exit(f"{out} exists; refusing to overwrite")
     lines = []
     def p(s=""): print(s, flush=True); lines.append(s)

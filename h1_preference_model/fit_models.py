@@ -25,8 +25,8 @@ V* comes from the repo's value_iteration, NOT its calc_value (which drops the
 reward for entering a terminal state; see compute_value_table).
 
 Run from the repo root:
-    venv/bin/python fit_models.py            # MDP 101, 5000 pairs
-    venv/bin/python fit_models.py --mdp 105 --n_pairs 20000
+    venv/bin/python h1_preference_model/fit_models.py            # MDP 101, 5000 pairs
+    venv/bin/python h1_preference_model/fit_models.py --mdp 105 --n_pairs 20000
 """
 
 import argparse

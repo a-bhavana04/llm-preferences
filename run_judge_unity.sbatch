@@ -7,21 +7,21 @@
 #   python3 -m venv venv && source venv/bin/activate
 #   pip install numpy scipy matplotlib vllm             # vllm brings its own CUDA torch
 #   git clone https://github.com/a-bhavana04/llm-preferences
-#   cp llm-preferences/*.py llm-preferences/run_72b_unity.sbatch .
+#   cp llm-preferences/query_llm.py llm-preferences/h1_preference_model/*.py llm-preferences/run_judge_unity.sbatch .
 #   mkdir -p data/llm_labels data/human_prefs logs
 #   unzip -j human_prefs.zip 'human_prefs/*' -x '__MACOSX/*' -d data/human_prefs   # zip copied over with scp
 #   python load_human_prefs.py        # must print "1793 labels"
 #
 # Submit from the Learning-OA-From-Prefs root:
-#   sbatch run_72b_unity.sbatch                                         # Qwen2.5-72B, 60 discriminating pairs
-#   VARIANT=regret_given sbatch run_72b_unity.sbatch                    # capability check
+#   sbatch run_judge_unity.sbatch                                         # Qwen2.5-72B, 60 discriminating pairs
+#   VARIANT=regret_given sbatch run_judge_unity.sbatch                    # capability check
 #   JUDGE=llama QUANT=fp8 TP=2 NAME=llama3.1-70b-fp8 VARIANT="rewards regret_given" GPU_UTIL=0.94 \
-#     sbatch --job-name=judge-llama70b-fp8 --gpus=2 --constraint="vram80|l40s" --cpus-per-task=8 --mem=120G run_72b_unity.sbatch
-#   QUANT=fp8 TP=2 NAME=qwen2.5-72b-fp8 sbatch --gpus=2 --constraint="vram80|l40s" --cpus-per-task=8 --mem=120G run_72b_unity.sbatch  # faster to schedule
-#   JUDGE=qwen32 QUANT=fp8 TP=1 NAME=qwen2.5-32b-fp8 sbatch --gpus=1 --cpus-per-task=8 --mem=64G run_72b_unity.sbatch   # 32B scale point
-#   JUDGE=gemma27 QUANT=fp8 TP=1 NAME=gemma-3-27b-fp8 VARIANT="rewards regret_given" sbatch --gpus=1 --cpus-per-task=8 --mem=64G run_72b_unity.sbatch
-#   JUDGE=mistral24 QUANT=fp8 TP=1 NAME=mistral-small-24b-fp8 VARIANT="rewards regret_given" sbatch --gpus=1 --cpus-per-task=8 --mem=64G run_72b_unity.sbatch
-#   PAIRS=separating N_PAIRS=0 VARIANT=vstar sbatch --time=12:00:00 run_72b_unity.sbatch
+#     sbatch --job-name=judge-llama70b-fp8 --gpus=2 --constraint="vram80|l40s" --cpus-per-task=8 --mem=120G run_judge_unity.sbatch
+#   QUANT=fp8 TP=2 NAME=qwen2.5-72b-fp8 sbatch --gpus=2 --constraint="vram80|l40s" --cpus-per-task=8 --mem=120G run_judge_unity.sbatch  # faster to schedule
+#   JUDGE=qwen32 QUANT=fp8 TP=1 NAME=qwen2.5-32b-fp8 sbatch --gpus=1 --cpus-per-task=8 --mem=64G run_judge_unity.sbatch   # 32B scale point
+#   JUDGE=gemma27 QUANT=fp8 TP=1 NAME=gemma-3-27b-fp8 VARIANT="rewards regret_given" sbatch --gpus=1 --cpus-per-task=8 --mem=64G run_judge_unity.sbatch
+#   JUDGE=mistral24 QUANT=fp8 TP=1 NAME=mistral-small-24b-fp8 VARIANT="rewards regret_given" sbatch --gpus=1 --cpus-per-task=8 --mem=64G run_judge_unity.sbatch
+#   PAIRS=separating N_PAIRS=0 VARIANT=vstar sbatch --time=12:00:00 run_judge_unity.sbatch
 #
 #SBATCH --job-name=judge-70b
 #SBATCH --partition=gpu-preempt-highvram,gpu-highvram   # A100-80GB / H100 nodes live here

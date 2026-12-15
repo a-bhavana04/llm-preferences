@@ -62,26 +62,32 @@ The environment, gridworld code and human labels are from the Knox et al. repo
 and are **not** redistributed here:
 https://github.com/Stephanehk/Learning-OA-From-Prefs
 
-Our files:
+Layout (run everything from the repo root unless noted):
 
-- `serialize_segments.py` - turn a clip pair into a text prompt
+- `h1_preference_model/` - H1/H2: which preference model judges and humans follow
+  - `fit_models.py` - model fitter + simulated-judge recovery check
+  - `load_human_prefs.py` - load the Knox human labels
+  - `fit_human.py` - reproduce the human baseline fit
+  - `fit_llm.py` - fit the three models to LLM labels, plus the game-ending-segment split
+  - `serialize_segments.py` - turn a clip pair into a text prompt
+  - `summarize_labels.py` - order-consistent agreement with partial return / regret / outcome-only (Wilson CIs)
+  - `compare_prompts.py` - one table comparing prompt variants on the same pairs (H2)
+  - `plot_scale_trend.py` - scale-trend figure (`h1_preference_model/figures/scale_trend.pdf`)
+  - `verify_vstar_bug.py` - documents a V* bug in the Knox repo (see note below)
+- `h3_reward_learning/` - H3: canonical reward-learning experiment
+  - `h3_full_vi.py` + `common.py` - full policy iteration, coin:step + scaled return, anchoring/coin-cap sweep
+  - `h3_canonical.txt` - its output
+- `h4_mountaincar/` - H4: MountainCar transfer (run its scripts from inside that folder; see its README)
 - `query_llm.py` - query an LLM judge (Ollama / OpenAI-compatible), both orderings, with re-ask + resume;
   prompt variants include `fewshot` (three worked examples answered by regret, H2)
-- `summarize_labels.py` - order-consistent agreement with partial return / regret / outcome-only (Wilson CIs)
-- `plot_scale_trend.py` - scale-trend figure (`figures/scale_trend.pdf`)
-- `fit_human.py` - reproduce the human baseline fit
-- `fit_llm.py` - fit the three models to LLM labels, plus the game-ending-segment split
-- `fit_models.py` - simulated-judge recovery check (validates the fitter)
-- `load_human_prefs.py` - load the Knox human labels
-- `verify_vstar_bug.py` - documents a V* bug in the Knox repo (see note below)
-- `run_72b_unity.sbatch` - SLURM job: serve a 32B-72B judge with vLLM on Unity and run `query_llm.py`
+- `run_judge_unity.sbatch` - SLURM job: serve a ~30B judge with vLLM on Unity and run `query_llm.py`
 - `RESULTS_NOTES.md` - full results, tables, data caveats
 - `data/llm_labels/*.jsonl` - the LLM judgments we collected (ours to share)
 
 ## Setup (teammates start here)
 
-The scripts import `learn_advantage` from the Knox repo, so run them **inside a
-Knox clone**:
+The scripts import `learn_advantage` from the Knox repo (it is not pip-installable), so
+clone this repo inside a Knox clone and point `PYTHONPATH` at the Knox root:
 
     git clone https://github.com/Stephanehk/Learning-OA-From-Prefs
     cd Learning-OA-From-Prefs
@@ -89,13 +95,13 @@ Knox clone**:
     pip install -r requirements.txt
     pip install torch
 
-    # add our work into the Knox repo root
     git clone <this-repo-url> llm-preferences
-    cp llm-preferences/*.py llm-preferences/RESULTS_NOTES.md .
-    mkdir -p data/llm_labels && cp llm-preferences/data/llm_labels/*.jsonl data/llm_labels/
+    cd llm-preferences
+    export PYTHONPATH=..          # makes learn_advantage importable
 
-Human preference data (`data/human_prefs/`) is **not** in git. Get it from the
-Knox release and place it there before running `fit_human.py`.
+Human preference data (`data/human_prefs/`, inside this repo's root) is **not** in git
+(it is gitignored). Get it from the Knox release and place it there before running the
+H1 or H3 scripts.
 
 LLM judges run locally via Ollama (https://ollama.com):
 
@@ -104,15 +110,20 @@ LLM judges run locally via Ollama (https://ollama.com):
 
 ## Reproduce
 
-    venv/bin/python fit_human.py                                    # human baseline (regret CV 0.574)
-    venv/bin/python query_llm.py --model llama3.1:8b --pairs all    # collect labels (long: ~14h local)
-    venv/bin/python fit_llm.py data/llm_labels/llama3.1-8b_full.jsonl
+From the repo root, with the venv active and `PYTHONPATH=..`:
 
-Larger judges on Unity (weights from the shared `/datasets/ai` mirror; usage in the
-script header):
+    python h1_preference_model/fit_human.py                         # human baseline (regret CV 0.574)
+    python query_llm.py --model llama3.1:8b --pairs all             # collect labels (long: ~14h local)
+    python h1_preference_model/fit_llm.py data/llm_labels/llama3.1-8b_full.jsonl
+    python h1_preference_model/plot_scale_trend.py                  # scale figure
+    python h3_reward_learning/h3_full_vi.py DATA_DIR --out /tmp/h3.txt   # DATA_DIR has b/human_prefs/, a/llm_labels/
+    cd h4_mountaincar && python h4_table.py                         # H4 table (rewrites H4_SUMMARY.md)
 
-    JUDGE=qwen32 QUANT=fp8 TP=1 NAME=qwen2.5-32b-fp8 sbatch --gpus=1 --cpus-per-task=8 --mem=64G run_72b_unity.sbatch
-    JUDGE=gemma27 QUANT=fp8 TP=1 NAME=gemma-3-27b-fp8 VARIANT="rewards regret_given" sbatch --gpus=1 --cpus-per-task=8 --mem=64G run_72b_unity.sbatch
+Larger judges on Unity (weights from the shared `/datasets/ai` mirror; setup and usage in the
+script header, which copies `query_llm.py` and `h1_preference_model/*.py` flat into the job directory):
+
+    JUDGE=qwen32 QUANT=fp8 TP=1 NAME=qwen2.5-32b-fp8 sbatch --gpus=1 --cpus-per-task=8 --mem=64G run_judge_unity.sbatch
+    JUDGE=gemma27 QUANT=fp8 TP=1 NAME=gemma-3-27b-fp8 VARIANT="rewards regret_given" sbatch --gpus=1 --cpus-per-task=8 --mem=64G run_judge_unity.sbatch
 
 ## Status
 
