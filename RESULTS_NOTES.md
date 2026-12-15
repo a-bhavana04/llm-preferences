@@ -67,6 +67,105 @@ N = 1793 labels (19.7% ties, kept as soft 0.5 targets), 10×10 delivery task.
 - **No actions:** the dataset gives only start/end states per segment, not actions, so G comes from
   the provided reward features (discounted at γ = 0.999, as in the paper).
 
+## LLM judge at 32B: still partial return, unless given regret
+
+Qwen2.5-32B-Instruct (FP8 weights, vLLM on one Unity GPU, temperature 0) on the 60
+discriminating pairs, where partial return and regret pick opposite winners. Each pair is asked
+in both display orders (120 calls per file). Labels: `data/llm_labels/qwen2.5-32b-fp8_disc60.jsonl`
+(prompt `rewards`) and `data/llm_labels/qwen2.5-32b-fp8_regret_given_disc60.jsonl` (prompt
+`regret_given`, which also states each segment's ΔV). Run with `run_72b_unity.sbatch`
+(`JUDGE=qwen32 QUANT=fp8 TP=1`); numbers from `fit_llm.py`. Gemma-3-27B-it (FP8, same setup,
+`JUDGE=gemma27`) was added as a second ~30B family: `data/llm_labels/gemma-3-27b-fp8_disc60.jsonl`
+and `data/llm_labels/gemma-3-27b-fp8_regret_given_disc60.jsonl`.
+
+Shares are over **order-consistent** pairs (same answer in both orders), excluding pairs judged
+'equal' both ways; 95% Wilson intervals.
+
+| judge | prompt | consistent pairs | agree with partial return | agree with regret | agree with humans |
+|---|---|---|---|---|---|
+| Qwen2.5-7B | rewards | 34/60 | 29/32 = 0.91 [0.76, 0.97] | 0.09 | 0.38 |
+| Llama-3.1-8B | rewards | 41/60 | 38/38 = 1.00 [0.91, 1.00] | 0.00 | 0.45 |
+| **Qwen2.5-32B** | rewards | **59/60** | **56/57 = 0.98 [0.91, 1.00]** | **0.02** | **0.43** |
+| **Gemma-3-27B** | rewards | **56/60** | **55/56 = 0.98 [0.91, 1.00]** | **0.02** | **0.43** |
+| Qwen2.5-7B | regret_given | 48/60 | 0.00 | 48/48 = 1.00 [0.93, 1.00] | 0.70 |
+| Llama-3.1-8B | regret_given | 58/60 | 0.00 | 58/58 = 1.00 [0.94, 1.00] | 0.61 |
+| **Qwen2.5-32B** | regret_given | **55/60** | **0.00** | **55/55 = 1.00 [0.93, 1.00]** | **0.61** |
+| **Gemma-3-27B** | regret_given | **60/60** | **0.00** | **60/60 = 1.00 [0.94, 1.00]** | **0.61** |
+| humans, same pairs | – | – | 20/51 = 0.39 | 31/51 = 0.61 | – |
+
+- **Scale does not move the judge toward regret.** With the plain prompt the 32B follows partial
+  return on 56 of 57 consistent pairs. What changes with size is consistency: 59/60 pairs get the
+  same answer in both orders, against 34/60 for the 7B. Gemma-3-27B reproduces this in a second
+  model family (55 of 56 consistent pairs follow partial return; 56/60 consistent).
+- **Given ΔV, every judge follows regret**, at 7B, 8B, 27B and 32B alike. This points to a capability
+  limit (the judges do not compute regret's lookahead themselves) rather than a preference for
+  partial return. Caveat: a judge that simply leans on whatever extra number the prompt supplies
+  would produce the same pattern.
+- **Model fits are not informative on these pairs.** On every discriminating pair, A has the higher
+  partial return and B the lower regret, so `fit_llm.py` cannot separate partial return from
+  anti-regret here (it prints a warning). Use the consistent-pair shares above.
+- **FP8:** the 32B and 27B ran with 8-bit weights; the 7B/8B runs were full precision. Unlikely to explain
+  a 56-to-1 split, but not a like-for-like comparison.
+- The 7B/8B `regret_given` label files are not in git (they came in `llm_labels.zip`).
+- **72B:** dropped. The attempts (4×Quadro RTX 8000 bf16; 2×L40S FP8) hung for
+  4 h in vLLM multi-GPU startup without producing labels; the job script now requires bf16 GPUs,
+  disables vLLM's custom all-reduce and NCCL P2P for multi-GPU runs, and gives up after 45 min.
+  A third (FP8, 4×48 GB) ran out of KV-cache memory at 8192 context. We stopped there and used
+  ~30B judges from two families instead.
+- **Mistral-Small-3.2-24B** was also tried but vLLM failed to load it (the shared snapshot lacks
+  `preprocessor_config.json`); not needed once Gemma finished.
+
+## Separating pairs and few-shot steering: GPT-4.1-mini (stand-in while Unity is down)
+
+Unity was offline 13–18 Dec 2026 (chiller failure), so the planned Qwen-32B / Gemma-27B and
+Qwen-7B / Llama-8B runs are queued there. These runs use **gpt-4.1-mini** through the OpenAI API
+(temperature 0, both orders, `query_llm.py`; labels `data/llm_labels/gpt-4.1-mini_*.jsonl`).
+Its size is not published, so it is not on the scale figure. Numbers from `summarize_labels.py`;
+order-consistent decisive pairs, 95% Wilson intervals.
+
+**Capability test, 253 separating pairs** (regret G + ΔV and "bigger ΔV alone" pick opposite
+winners; partial return always sides with regret here):
+
+| judge, prompt | agree with regret | agree with bigger ΔV | regret, pairs where a clip ends the game | regret, ordinary pairs |
+|---|---|---|---|---|
+| gpt-4.1-mini, regret_given | 86/202 = 0.43 [0.36, 0.49] | 0.57 | 83/100 = 0.83 | **3/102 = 0.03** |
+| gpt-4.1-mini, vstar | 143/188 = 0.76 [0.69, 0.82] | 0.24 | 111/114 = 0.97 | 32/74 = 0.43 |
+| Qwen2.5-7B, regret_given | 15/142 = 0.11 | 0.89 | 15/50 = 0.30 | 0/92 = 0.00 |
+| Llama-3.1-8B, regret_given | 1/224 = 0.00 | 1.00 | 1/112 = 0.01 | 0/112 = 0.00 |
+
+- **Given ΔV, the judges pick the bigger ΔV instead of combining it with the points.** On ordinary
+  pairs (no ±50 event) gpt-4.1-mini sides with bigger ΔV 97% of the time, like the 7B/8B models.
+  Its regret matches come from pairs where a +50/−50 is visible, which the points alone settle.
+- Raw responses agree: typical reasoning is "a smaller negative change in optimal value is better".
+  Only with `vstar` do some responses add points to V*(end) (e.g. "−4 + 36.48 = 32.48"), and
+  ordinary-pair regret agreement is still only 0.43.
+- So the disc60 `regret_given` result (regret 1.00 at every size) reflects a bigger-ΔV shortcut,
+  not combining: on those pairs bigger ΔV and regret pick the same winner.
+
+**Few-shot steering, 60 discriminating pairs** (`--prompt_variant fewshot`: three worked examples
+answered by regret, words only, none from the test pairs; one is a control where more points
+and the better ending agree):
+
+| gpt-4.1-mini prompt | consistent | agree with regret | agree with humans |
+|---|---|---|---|
+| rewards | 59/60 | 0/59 = 0.00 [0.00, 0.06] | 0.40 |
+| cot | 60/60 | 0/60 = 0.00 [0.00, 0.06] | 0.39 |
+| rubric | 40/60 | 14/39 = 0.36 [0.23, 0.52] | 0.53 |
+| **fewshot** | 51/60 | **31/51 = 0.61 [0.47, 0.73]** | **0.71** |
+| humans, same pairs | – | 31/51 = 0.61 | – |
+
+- Few-shot is the only prompt that moves the judge substantially toward regret, to the human rate.
+- Caveat: on discriminating pairs regret and outcome-only (bigger ΔV) always agree, and the
+  examples teach "ends closer to the goal", so this shows the criterion can be steered, not that
+  the judge computes regret.
+
+**Pending on Unity (jobs queued):** Qwen-32B and Gemma-27B on separating pairs (`regret_given`,
+`vstar`); Qwen-7B and Llama-8B with `fewshot` plus same-backend `rewards` / `cot` / `rubric`.
+
+**Scale figure:** `figures/scale_trend.pdf` (`plot_scale_trend.py`), partial-return agreement on
+the discriminating pairs at 7B, 8B, 14B, 27B and 32B against humans (0.39, 20/51). The 7B value is
+29/32 = 0.91 (order-consistent, `rewards` prompt); 0.81 is the 7B's `rubric` result.
+
 ## Bug in the repo's V\* (`calc_value`): how to verify it
 
 **What the buggy code does.** `learn_successor_feature_iter` in

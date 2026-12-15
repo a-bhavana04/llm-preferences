@@ -95,6 +95,62 @@ onward by playing as well as possible until the game ends (using the reward rule
 end cell minus the optimal value of its start cell."""
 
 
+# H2 few-shot steering ("fewshot"): rules + map once, then three worked examples whose
+# answers follow REGRET, with words-only reasoning (no V*, Q* or regret numbers), then the
+# pair to judge with the original question. Examples are (pair_idx, display order, reasoning,
+# answer); none is among the 60 discriminating test pairs (seed 0) or a duplicate of one, and
+# all three start both segments from the same cell. Pairs 33 and 80 are discriminating
+# (regret's pick collected fewer points); pair 17 is a control where regret and partial
+# return agree, so "pick the lower-points segment" is not what the examples teach.
+# Step counts below are shortest-path distances to the destination G at (8, 9).
+FEWSHOT_EXAMPLES = [
+    (33, "AB",
+     "Points: Segment 1 collects -3 (three white-road steps); Segment 2 collects -5 (two "
+     "brick-road steps, one white-road step).\nPosition: both start at (8, 6), 3 steps from the "
+     "destination at (8, 9). Segment 1 drives away and ends at (7, 4), now 6 steps from the "
+     "destination, so the player must later spend extra steps (and points) to come back. "
+     "Segment 2 ends at (9, 8), only 2 steps from the destination.\nSegment 2 made the better "
+     "moves: it ends much closer to the goal, so it is better even though it collected 2 fewer "
+     "points.",
+     "2"),
+    (80, "BA",
+     "Points: Segment 1 collects -5 (brick road, a wasted bump into the edge on brick road, then "
+     "white road); Segment 2 collects -3 (three white-road steps).\nPosition: both start at "
+     "(1, 9), 7 steps from the destination at (8, 9). Segment 1 ends at (3, 9), 5 steps away: it "
+     "made progress. Segment 2 drives away to (0, 7), now 10 steps away, which will cost many "
+     "more points later.\nSegment 1 ends closer to the goal, so it is better even though it "
+     "collected fewer points.",
+     "1"),
+    (17, "AB",
+     "Points: Segment 1 collects -5 (two bumps into the edge and a brick-road step); Segment 2 "
+     "collects -3 (three white-road steps).\nPosition: both start at (3, 9), 5 steps from the "
+     "destination at (8, 9). Segment 1 ends at (2, 9), 6 steps away; Segment 2 ends at (4, 9), "
+     "4 steps away.\nSegment 2 collected more points and also ends closer to the goal, so it is "
+     "better.",
+     "2"),
+]
+
+
+def split_header(text):
+    """Split serialize_pair output into (rules + map + legend, the two segment blocks)."""
+    k = text.index("\nSegment 1:")
+    return text[:k].rstrip(), text[k + 1:]
+
+
+def fewshot_prompt(env, feats, shown):
+    """Rules and map once, the worked examples, then the pair to judge and QUESTION."""
+    header, segs = split_header(serialize_pair(env, shown, variant="rewards")[0])
+    parts = [header, "",
+             "Below are three worked examples of judging pairs of segments from this same game "
+             "(same map and rules), followed by the pair you must judge.", ""]
+    for n, (i, order, reasoning, answer) in enumerate(FEWSHOT_EXAMPLES, 1):
+        f = feats[i] if order == "AB" else feats[i][::-1]
+        parts += [f"Worked example {n}.", "", split_header(serialize_pair(env, f, variant="rewards")[0])[1],
+                  "", reasoning, f"Answer: {answer}", ""]
+    parts += ["Now judge this pair.", "", segs, "", QUESTION]
+    return "\n".join(parts)
+
+
 def value_notes(variant, shown_feats, V):
     """Per-segment value lines (display order) for the capability variants, else None."""
     if variant not in ("vstar", "regret_given"):
@@ -124,6 +180,7 @@ PROMPTS = {
     "rubric": ("rewards", RUBRIC_QUESTION),
     "vstar": ("rewards", VSTAR_INFO + "\n\n" + QUESTION),
     "regret_given": ("rewards", REGRET_GIVEN_INFO + "\n\n" + QUESTION),
+    "fewshot": ("rewards", QUESTION),  # prompt built by fewshot_prompt()
 }
 
 ANSWER_RE = re.compile(r"answer\s*[:=]?\s*\**\s*(1|2|equal)\b", re.IGNORECASE)
@@ -325,7 +382,8 @@ def main():
                          "cot: rewards + step-by-step reasoning; "
                          "rubric: rewards + words-only decision-quality rubric (H2); "
                          "vstar: rewards + V*(start), V*(end) per segment; "
-                         "regret_given: rewards + dV per segment (capability test)")
+                         "regret_given: rewards + dV per segment (capability test); "
+                         "fewshot: rewards + 3 worked examples answered by regret (H2)")
     ap.add_argument("--out", default=None,
                     help="default: data/llm_labels/<model>_pilot.jsonl (or _full when --n_pairs 0)")
     args = ap.parse_args()
@@ -384,7 +442,8 @@ def main():
                 rules_variant, question = PROMPTS[args.prompt_variant]
                 text, n_routes = serialize_pair(env, shown, variant=rules_variant,
                                                 segment_notes=value_notes(args.prompt_variant, shown, d["V"]))
-                prompt = text + "\n\n" + question
+                prompt = (fewshot_prompt(env, feats, shown) if args.prompt_variant == "fewshot"
+                          else text + "\n\n" + question)
                 t0 = time.time()
                 ans = ask_judge(args, prompt)
                 y_A = to_A_frame(ans["choice"], order)
